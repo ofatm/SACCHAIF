@@ -38,7 +38,6 @@
     }
     .status-box.error { background: #fef3f2; border-color: #fecdca; color: var(--danger); }
     .status-box.ok { background: #ecfdf3; border-color: #abefc6; color: var(--ok); }
-    .status-box.warn { background: #fffaeb; border-color: #fedf89; color: var(--warn); }
     .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .thumbs img { width: 100px; height: 100px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
@@ -64,7 +63,6 @@
         <div><label for="startNum">رقم البداية (#)</label><input id="startNum" type="number" class="ltr" value="1" min="0" /></div>
         <div><label for="recipientEmail">البريد</label><input id="recipientEmail" type="text" class="ltr" value="sanofi43@gmail.com" /></div>
       </div>
-      <div id="envNotice" class="status-box warn" style="display:none;"></div>
     </div>
 
     <div class="card">
@@ -73,6 +71,7 @@
         <button id="tabAudio" type="button">تسجيل صوتي</button>
         <button id="tabImages" class="secondary" type="button">صور الفواتير</button>
         <button id="btnAddManual" class="secondary" type="button">صف يدوي</button>
+        <button id="btnTestKey" class="secondary" type="button">اختبار الاتصال بـ Gemini</button>
       </div>
 
       <div id="panelAudio" class="panel active">
@@ -123,124 +122,141 @@
   </div>
 
   <script>
-    const HEADERS = ["#", "تاريخ الفاتورة", "رقم الفاتورة", "البيان", "مركز التكلفة", "القيمة"];
-    let rows = [], selectedImages = [], mediaRecorder = null, recordedChunks = [], activeStream = null, chosenMimeType = "";
+    (function () {
+      var HEADERS = ["#", "تاريخ الفاتورة", "رقم الفاتورة", "البيان", "مركز التكلفة", "القيمة"];
+      var rows = [], selectedImages = [], mediaRecorder = null, recordedChunks = [], activeStream = null, chosenMimeType = "";
 
-    const apiKeyEl = document.getElementById("apiKey");
-    const modelNameEl = document.getElementById("modelName");
-    const startNumEl = document.getElementById("startNum");
-    const recipientEmailEl = document.getElementById("recipientEmail");
-    const envNoticeEl = document.getElementById("envNotice");
-    const statusBox = document.getElementById("statusBox");
-    const invoiceBody = document.getElementById("invoiceBody");
+      var apiKeyEl = document.getElementById("apiKey");
+      var modelNameEl = document.getElementById("modelName");
+      var startNumEl = document.getElementById("startNum");
+      var recipientEmailEl = document.getElementById("recipientEmail");
+      var statusBox = document.getElementById("statusBox");
+      var invoiceBody = document.getElementById("invoiceBody");
 
-    const toWestern = v => String(v ?? "").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
-    const setStatus = (msg, type = "") => { statusBox.textContent = toWestern(msg); statusBox.className = "status-box" + (type ? " " + type : ""); };
-
-    function checkEnv() {
-      const msgs = [];
-      if (!window.isSecureContext || /^file:|^content:/i.test(location.protocol)) {
-        msgs.push(`الرابط الحالي (${location.protocol}) ليس سياقاً آمناً (HTTPS/localhost). الميكروفون وMediaRecorder قد يتعطلان تماماً حتى ترفع الصفحة على https:// مثل GitHub Pages.`);
+      function toWestern(v) {
+        if (v === null || v === undefined) return "";
+        return String(v)
+          .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
+          .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); });
       }
-      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-        msgs.push("المتصفح لا يوفر getUserMedia أو MediaRecorder في هذا الوضع.");
+
+      function setStatus(msg, type) {
+        statusBox.textContent = toWestern(msg);
+        statusBox.className = "status-box" + (type ? " " + type : "");
       }
-      if (msgs.length) { envNoticeEl.style.display = "block"; envNoticeEl.textContent = msgs.join("\n"); }
-    }
 
-    function switchTab(mode) {
-      const isAudio = mode === "audio";
-      document.getElementById("panelAudio").classList.toggle("active", isAudio);
-      document.getElementById("panelImages").classList.toggle("active", !isAudio);
-      document.getElementById("tabAudio").classList.toggle("secondary", !isAudio);
-      document.getElementById("tabImages").classList.toggle("secondary", isAudio);
-    }
-    document.getElementById("tabAudio").onclick = () => switchTab("audio");
-    document.getElementById("tabImages").onclick = () => switchTab("images");
+      window.onerror = function (msg, url, line) {
+        setStatus("خطأ JS: " + msg + " (السطر " + line + ")", "error");
+      };
+      window.onunhandledrejection = function (ev) {
+        var r = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "Promise rejected";
+        setStatus("خطأ غير معالج: " + r, "error");
+      };
 
-    async function compressImage(file, maxDim = 1600, quality = 0.8) {
-      const bitmap = await createImageBitmap(file);
-      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-      const w = Math.max(1, Math.round(bitmap.width * scale));
-      const h = Math.max(1, Math.round(bitmap.height * scale));
-      const canvas = document.createElement("canvas");
-      canvas.width = w; canvas.height = h;
-      canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
-      const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", quality));
-      const base64 = await new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onloadend = () => res(String(r.result || "").split(",")[1] || "");
-        r.onerror = () => rej(new Error("فشل قراءة الصورة المضغوطة"));
-        r.readAsDataURL(blob);
-      });
-      return { mimeType: "image/jpeg", base64, size: blob.size };
-    }
-
-    function applyRules(item) {
-      const invoice_date = toWestern(item.invoice_date || "").trim();
-      const invoice_number = toWestern(item.invoice_number || "").trim();
-      let description = toWestern(item.description || "").trim();
-      let cost_center = toWestern(item.cost_center || "").trim();
-      const amount = toWestern(item.amount || "").replace(/[^\d.]/g, "").trim();
-      const amountNum = parseFloat(amount);
-      const category = String(item.category || "").toLowerCase();
-      const time24 = toWestern(item.time_24h || "").trim();
-
-      if (category === "fuel" || /بنزين|وقود|ديزل|fuel|petrol/i.test(description)) {
-        if (!Number.isNaN(amountNum) && amountNum > 50) { description = "وقود سيارة"; cost_center = "SC302"; }
-      } else if (category === "tools" || /عدة|عده|أداة|معدات|tool/i.test(description)) {
-        description = "عدة";
-      } else if (category === "food" || /طعام|مطعم|غداء|عشاء|وجبة|food|meal/i.test(description)) {
-        const m = time24.match(/^(\d{1,2}):(\d{2})/);
-        if (m) description = (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) > 1170 ? "عشاء" : "غداء";
-        else if (/عشاء|dinner/i.test(description)) description = "عشاء";
-        else description = "غداء";
+      function switchTab(mode) {
+        var isAudio = mode === "audio";
+        document.getElementById("panelAudio").className = "panel" + (isAudio ? " active" : "");
+        document.getElementById("panelImages").className = "panel" + (!isAudio ? " active" : "");
+        document.getElementById("tabAudio").className = isAudio ? "" : "secondary";
+        document.getElementById("tabImages").className = !isAudio ? "" : "secondary";
       }
-      return { invoice_date, invoice_number, description, cost_center, amount };
-    }
 
-    function renderTable() {
-      const start = parseInt(toWestern(startNumEl.value), 10) || 1;
-      invoiceBody.innerHTML = "";
-      rows.forEach((r, i) => {
-        const tr = document.createElement("tr");
-        const keys = ["invoice_date", "invoice_number", "description", "cost_center", "amount"];
-        const cells = [toWestern(start + i), ...keys.map(k => toWestern(r[k] || ""))];
-        cells.forEach((val, ci) => {
-          const td = document.createElement("td");
-          if (ci === 0) { td.textContent = val; td.className = "ltr"; }
-          else {
-            const inp = document.createElement("input");
-            inp.value = val;
-            if (ci !== 3) inp.className = "ltr";
-            inp.oninput = () => { rows[i][keys[ci - 1]] = toWestern(inp.value); };
-            td.appendChild(inp);
-          }
-          tr.appendChild(td);
+      document.getElementById("tabAudio").addEventListener("click", function () { switchTab("audio"); });
+      document.getElementById("tabImages").addEventListener("click", function () { switchTab("images"); });
+
+      function applyRules(item) {
+        var invoice_date = toWestern(item.invoice_date || "").trim();
+        var invoice_number = toWestern(item.invoice_number || "").trim();
+        var description = toWestern(item.description || "").trim();
+        var cost_center = toWestern(item.cost_center || "").trim();
+        var amount = toWestern(item.amount || "").replace(/[^\d.]/g, "").trim();
+        var amountNum = parseFloat(amount);
+        var category = String(item.category || "").toLowerCase();
+        var time24 = toWestern(item.time_24h || "").trim();
+
+        if (category === "fuel" || /بنزين|وقود|ديزل|fuel|petrol/i.test(description)) {
+          if (!isNaN(amountNum) && amountNum > 50) { description = "وقود سيارة"; cost_center = "SC302"; }
+        } else if (category === "tools" || /عدة|عده|أداة|معدات|tool/i.test(description)) {
+          description = "عدة";
+        } else if (category === "food" || /طعام|مطعم|غداء|عشاء|وجبة|food|meal/i.test(description)) {
+          var m = time24.match(/^(\d{1,2}):(\d{2})/);
+          if (m) description = (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) > 1170 ? "عشاء" : "غداء";
+          else if (/عشاء|dinner/i.test(description)) description = "عشاء";
+          else description = "غداء";
+        }
+        return { invoice_date: invoice_date, invoice_number: invoice_number, description: description, cost_center: cost_center, amount: amount };
+      }
+
+      function renderTable() {
+        var start = parseInt(toWestern(startNumEl.value), 10) || 1;
+        invoiceBody.innerHTML = "";
+        rows.forEach(function (r, i) {
+          var tr = document.createElement("tr");
+          var keys = ["invoice_date", "invoice_number", "description", "cost_center", "amount"];
+          var cells = [toWestern(start + i)].concat(keys.map(function (k) { return toWestern(r[k] || ""); }));
+          cells.forEach(function (val, ci) {
+            var td = document.createElement("td");
+            if (ci === 0) { td.textContent = val; td.className = "ltr"; }
+            else {
+              var inp = document.createElement("input");
+              inp.value = val;
+              if (ci !== 3) inp.className = "ltr";
+              inp.addEventListener("input", (function (idx, key, inputEl) {
+                return function () { rows[idx][key] = toWestern(inputEl.value); };
+              })(i, keys[ci - 1], inp));
+              td.appendChild(inp);
+            }
+            tr.appendChild(td);
+          });
+          var tdDel = document.createElement("td");
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.textContent = "حذف"; btn.className = "secondary";
+          btn.addEventListener("click", (function (idx) {
+            return function () { rows.splice(idx, 1); renderTable(); };
+          })(i));
+          tdDel.appendChild(btn);
+          tr.appendChild(tdDel);
+          invoiceBody.appendChild(tr);
         });
-        const tdDel = document.createElement("td");
-        const btn = document.createElement("button");
-        btn.type = "button"; btn.textContent = "حذف"; btn.className = "secondary";
-        btn.onclick = () => { rows.splice(i, 1); renderTable(); };
-        tdDel.appendChild(btn); tr.appendChild(tdDel);
-        invoiceBody.appendChild(tr);
-      });
-    }
+      }
 
-    async function callGemini(parts, label) {
-      const apiKey = apiKeyEl.value.trim();
-      const model = modelNameEl.value.trim();
-      if (!apiKey) return setStatus("أدخل مفتاح Gemini API أولاً.", "error");
-      if (!model) return setStatus("أدخل Model ID أولاً.", "error");
+      function compressImage(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var maxDim = 1500;
+              var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+              var canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+              var dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+              var b64 = dataUrl.split(",")[1] || "";
+              resolve({ mimeType: "image/jpeg", base64: b64, size: Math.round(b64.length * 0.75) });
+            };
+            img.onerror = function () { reject(new Error("تعذر فك الصورة")); };
+            img.src = reader.result;
+          };
+          reader.onerror = function () { reject(new Error("تعذر قراءة ملف الصورة")); };
+          reader.readAsDataURL(file);
+        });
+      }
 
-      setStatus(`جارٍ الإرسال (${label}) إلى ${model}...`);
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const body = {
+      function callGemini(parts, label) {
+        var apiKey = apiKeyEl.value.trim();
+        var model = modelNameEl.value.trim();
+        if (!apiKey) { setStatus("أدخل مفتاح Gemini API أولاً.", "error"); return; }
+        if (!model) { setStatus("أدخل Model ID أولاً.", "error"); return; }
+        setStatus("جارٍ الإرسال (" + label + ") إلى " + model + "...");
+
+        var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+        var body = {
           contents: [{
             parts: [{
               text: "استخرج الفواتير من المدخلات بصيغة JSON صارمة بأرقام غربية فقط (0123456789). قواعد التصنيف: طعام حتى 19:30 = غداء، بعد 19:30 = عشاء؛ عدة/أدوات = عدة؛ بنزين أكبر من 50 = وقود سيارة و cost_center = SC302."
-            }, ...parts]
+            }].concat(parts)
           }],
           generationConfig: {
             response_mime_type: "application/json",
@@ -265,44 +281,148 @@
           }
         };
 
-        const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        const raw = await resp.text();
-        let data = null; try { data = JSON.parse(raw); } catch (_) {}
-        if (!resp.ok) {
-          return setStatus(`HTTP ${resp.status} (${data?.error?.status || ""})\n${data?.error?.message || raw}`, "error");
-        }
-        const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        const parsed = JSON.parse(textOut || "{}");
-        const list = Array.isArray(parsed.invoices) ? parsed.invoices : [];
-        if (!list.length) return setStatus("تم الاستلام ولكن لم تُستخرج فواتير.", "warn");
-        list.forEach(item => rows.push(applyRules(item)));
-        renderTable();
-        setStatus(`تمت إضافة ${list.length} فاتورة (${label}).`, "ok");
-      } catch (err) {
-        setStatus(`فشل أثناء الاتصال/المعالجة:\n${err.name}: ${err.message}`, "error");
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        }).then(function (resp) {
+          return resp.text().then(function (raw) { return { ok: resp.ok, status: resp.status, raw: raw }; });
+        }).then(function (res) {
+          var data = null;
+          try { data = JSON.parse(res.raw); } catch (e) {}
+          if (!res.ok) {
+            setStatus("HTTP " + res.status + " (" + ((data && data.error && data.error.status) || "") + ")\n" + ((data && data.error && data.error.message) || res.raw), "error");
+            return;
+          }
+          var textOut = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+          var parsed = JSON.parse(textOut || "{}");
+          var list = Array.isArray(parsed.invoices) ? parsed.invoices : [];
+          if (!list.length) { setStatus("تم الاستلام ولكن لم تُستخرج فواتير.", "error"); return; }
+          list.forEach(function (item) { rows.push(applyRules(item)); });
+          renderTable();
+          setStatus("تمت إضافة " + list.length + " فاتورة (" + label + ").", "ok");
+        }).catch(function (err) {
+          setStatus("فشل الاتصال:\n" + (err && err.message ? err.message : String(err)), "error");
+        });
       }
-    }
 
-    // صوت
-    document.getElementById("btnStart").onclick = async () => {
+      document.getElementById("btnTestKey").addEventListener("click", function () {
+        callGemini([{ text: "أعد فاتورة تجريبية واحدة بتاريخ 2026-12-23 ورقم 1 وبيان غداء ومركز تكلفة TEST وقيمة 10." }], "اختبار اتصال");
+      });
+
+      document.getElementById("btnStart").addEventListener("click", function () {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+          setStatus("الميكروفون أو MediaRecorder غير مدعوم هنا.", "error");
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+          activeStream = stream;
+          var candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+          chosenMimeType = "";
+          for (var i = 0; i < candidates.length; i++) {
+            if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[i])) { chosenMimeType = candidates[i]; break; }
+          }
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(stream, chosenMimeType ? { mimeType: chosenMimeType } : undefined);
+          mediaRecorder.ondataavailable = function (e) { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = function () {
+            var mime = mediaRecorder.mimeType || chosenMimeType || "audio/webm";
+            var blob = new Blob(recordedChunks, { type: mime });
+            if (activeStream) activeStream.getTracks().forEach(function (t) { t.stop(); });
+            document.getElementById("recInfo").textContent = mime + " | " + blob.size + " B";
+            var aud = document.getElementById("audioPreview");
+            aud.src = URL.createObjectURL(blob); aud.style.display = "block";
+            document.getElementById("btnStart").disabled = false;
+            document.getElementById("btnStop").disabled = true;
+            if (!blob.size) { setStatus("المقطع فارغ (0 bytes).", "error"); return; }
+            var r = new FileReader();
+            r.onloadend = function () {
+              var b64 = String(r.result || "").split(",")[1] || "";
+              callGemini([{ inline_data: { mime_type: mime.split(";")[0], data: b64 } }], "صوت");
+            };
+            r.readAsDataURL(blob);
+          };
+          mediaRecorder.start();
+          document.getElementById("btnStart").disabled = true;
+          document.getElementById("btnStop").disabled = false;
+          setStatus("جارٍ التسجيل...");
+        }).catch(function (err) {
+          setStatus("خطأ الميكروفون: " + (err && err.message ? err.message : String(err)), "error");
+        });
+      });
+
+      document.getElementById("btnStop").addEventListener("click", function () {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      });
+
+      function addImgs(list) {
+        var arr = Array.prototype.slice.call(list || []).filter(function (f) { return f.type.indexOf("image/") === 0; });
+        selectedImages = selectedImages.concat(arr);
+        var box = document.getElementById("thumbsBox"); box.innerHTML = "";
+        selectedImages.forEach(function (f) { var img = document.createElement("img"); img.src = URL.createObjectURL(f); box.appendChild(img); });
+        document.getElementById("imgInfo").textContent = selectedImages.length + " images";
+        document.getElementById("btnAnalyzeImages").disabled = selectedImages.length === 0;
+      }
+
+      document.getElementById("cameraInput").addEventListener("change", function (e) { addImgs(e.target.files); e.target.value = ""; });
+      document.getElementById("galleryInput").addEventListener("change", function (e) { addImgs(e.target.files); e.target.value = ""; });
+      document.getElementById("btnClearImages").addEventListener("click", function () { selectedImages = []; addImgs([]); });
+
+      document.getElementById("btnAnalyzeImages").addEventListener("click", function () {
+        if (!selectedImages.length) return;
+        setStatus("جارٍ ضغط " + selectedImages.length + " صورة...");
+        Promise.all(selectedImages.map(compressImage)).then(function (list) {
+          var totalKB = 0;
+          var parts = list.map(function (c) {
+            totalKB += Math.round(c.size / 1024);
+            return { inline_data: { mime_type: c.mimeType, data: c.base64 } };
+          });
+          callGemini(parts, list.length + " صور, ~" + totalKB + " KB");
+        }).catch(function (err) {
+          setStatus("خطأ ضغط الصور: " + err.message, "error");
+        });
+      });
+
+      function matrix() {
+        var start = parseInt(toWestern(startNumEl.value), 10) || 1;
+        return rows.map(function (r, i) {
+          return [toWestern(start + i), toWestern(r.invoice_date), toWestern(r.invoice_number), toWestern(r.description), toWestern(r.cost_center), toWestern(r.amount)];
+        });
+      }
+      function esc(v) { return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+      function dl(name, txt) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\uFEFF" + txt], { type: "text/csv;charset=utf-8;" }));
+        a.download = name; a.click();
+      }
+
+      document.getElementById("btnAddManual").addEventListener("click", function () { rows.push({ invoice_date: "", invoice_number: "", description: "", cost_center: "", amount: "" }); renderTable(); });
+      startNumEl.addEventListener("input", function () { startNumEl.value = toWestern(startNumEl.value); renderTable(); });
+      document.getElementById("btnCopyTsv").addEventListener("click", function () {
+        var tsv = [HEADERS.join("\t")].concat(matrix().map(function (r) { return r.join("\t"); })).join("\n");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(tsv).then(function () { setStatus("تم نسخ TSV.", "ok"); }).catch(function (e) { setStatus("تعذر النسخ: " + e.message, "error"); });
+        } else {
+          setStatus("الحافظة غير متاحة في هذا المتصفح.", "error");
+        }
+      });
+      document.getElementById("btnDownloadCsv").addEventListener("click", function () { dl("invoices.csv", [HEADERS.map(esc).join(",")].concat(matrix().map(function (r) { return r.map(esc).join(","); })).join("\r\n")); });
+      document.getElementById("btnDownloadTemplate").addEventListener("click", function () { dl("invoices_template.csv", HEADERS.map(esc).join(",") + "\r\n"); });
+      document.getElementById("btnSendEmail").addEventListener("click", function () {
+        var to = (recipientEmailEl.value || "sanofi43@gmail.com").trim();
+        var body = [HEADERS.join("\t")].concat(matrix().map(function (r) { return r.join("\t"); })).join("\n");
+        location.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent("فواتير") + "&body=" + encodeURIComponent(body);
+      });
+      document.getElementById("btnClear").addEventListener("click", function () { rows = []; renderTable(); });
+
       try {
-        if (!window.isSecureContext) return setStatus("التسجيل الصوتي محظور لأن الصفحة ليست على HTTPS أو localhost.", "error");
-        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
-        chosenMimeType = candidates.find(t => MediaRecorder.isTypeSupported?.(t)) || "";
-        recordedChunks = [];
-        mediaRecorder = new MediaRecorder(activeStream, chosenMimeType ? { mimeType: chosenMimeType } : undefined);
-        mediaRecorder.ondataavailable = e => { if (e.data?.size) recordedChunks.push(e.data); };
-        mediaRecorder.onstop = async () => {
-          const mime = mediaRecorder.mimeType || chosenMimeType || "audio/webm";
-          const blob = new Blob(recordedChunks, { type: mime });
-          activeStream?.getTracks().forEach(t => t.stop());
-          document.getElementById("recInfo").textContent = `${mime} | ${blob.size} B`;
-          const aud = document.getElementById("audioPreview");
-          aud.src = URL.createObjectURL(blob); aud.style.display = "block";
-          document.getElementById("btnStart").disabled = false;
-          document.getElementById("btnStop").disabled = true;
-          if (!blob.size) return setStatus("المقطع الصوتي فارغ (0 bytes).", "error");
-          const b64 = await new Promise((res, rej) => {
-            const r = new FileReader();
-            r.onloadend = () => res(String(r.result ||
+        var savedKey = localStorage.getItem("inv_gemini_key");
+        if (savedKey) apiKeyEl.value = savedKey;
+        apiKeyEl.addEventListener("change", function () { localStorage.setItem("inv_gemini_key", apiKeyEl.value.trim()); });
+      } catch (e) {}
+
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
