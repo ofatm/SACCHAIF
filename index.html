@@ -1,2058 +1,308 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SACC - نظام متابعة مشروع هيف - المطار</title>
-<style>
-  :root {
-    --bg: #f1f5f9;
-    --card: #ffffff;
-    --ink: #0f172a;
-    --muted: #475569;
-    --border: #cbd5e1;
-    --sacc-orange: #e67e22;
-    --sacc-green: #58a67d;
-    --blue: #0284c7;
-    --green: #059669;
-    --red: #dc2626;
-  }
-
-  * { box-sizing: border-box; }
-
-  body {
-    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--ink);
-    margin: 0;
-    padding: 14px;
-    line-height: 1.5;
-  }
-
-  .header-card {
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-top: 5px solid var(--sacc-orange);
-    border-radius: 14px;
-    padding: 16px 18px;
-    margin-bottom: 16px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-    position: relative;
-  }
-
-  .brand-area {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .brand-title h1 {
-    margin: 0;
-    font-size: 20px;
-    color: var(--ink);
-  }
-
-  .brand-title p {
-    margin: 3px 0 0;
-    font-size: 13px;
-    color: var(--muted);
-    font-weight: 600;
-  }
-
-  .mode-badge {
-    display: inline-block;
-    margin-top: 6px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .mode-view { background: #e2e8f0; color: #334155; }
-  .mode-edit { background: #d1fae5; color: #065f46; }
-
-  .actions-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .btn {
-    border: none;
-    border-radius: 8px;
-    padding: 9px 14px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    color: #fff;
-    transition: transform 0.12s ease, opacity 0.15s ease;
-  }
-
-  .btn:active { transform: scale(0.97); }
-  .btn-green { background: var(--green); }
-  .btn-blue { background: var(--blue); }
-  .btn-slate { background: #334155; }
-  .btn-orange { background: var(--sacc-orange); }
-  .btn-red { background: var(--red); }
-
-  .dots-wrap { position: relative; }
-
-  .dots-btn {
-    background: #0f172a;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    width: 38px;
-    height: 38px;
-    font-size: 20px;
-    font-weight: 800;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .dots-menu {
-    position: absolute;
-    left: 0;
-    top: 44px;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
-    min-width: 210px;
-    z-index: 500;
-    overflow: hidden;
-  }
-
-  .dots-menu button {
-    width: 100%;
-    text-align: right;
-    background: #fff;
-    border: none;
-    border-bottom: 1px solid #f1f5f9;
-    padding: 12px 14px;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--ink);
-    cursor: pointer;
-    display: block;
-  }
-
-  .dots-menu button:hover { background: #f8fafc; color: var(--blue); }
-
-  .toast-banner {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 12px 20px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 800;
-    color: #fff;
-    z-index: 2000;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-  }
-
-  .toast-ok { background: #059669; }
-  .toast-fail { background: #dc2626; }
-
-  .hub-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 12px;
-    margin-bottom: 18px;
-  }
-
-  .hub-card {
-    background: var(--card);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-align: right;
-  }
-
-  .hub-card:hover {
-    border-color: var(--blue);
-    transform: translateY(-2px);
-  }
-
-  .hub-card.active {
-    border-color: var(--sacc-orange);
-    background: #fffaf5;
-    box-shadow: 0 4px 12px rgba(230, 126, 34, 0.14);
-  }
-
-  .hub-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
-  }
-
-  .hub-title {
-    font-size: 17px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-
-  .hub-pct {
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--sacc-orange);
-  }
-
-  .hub-desc {
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 10px;
-  }
-
-  .progress-bar {
-    width: 100%;
-    height: 8px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: var(--sacc-green);
-    transition: width 0.3s ease;
-  }
-
-  .box {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-    margin-bottom: 18px;
-  }
-
-  .box h2, .box h3 { margin-top: 0; }
-
-  .scope-note {
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    color: #1e3a8a;
-    border-radius: 9px;
-    padding: 9px 12px;
-    font-size: 13px;
-    font-weight: 700;
-    margin-bottom: 12px;
-  }
-
-  .sub-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 12px;
-  }
-
-  .sub-btn {
-    padding: 8px 14px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .sub-btn.active {
-    background: var(--blue);
-    color: #fff;
-    border-color: var(--blue);
-  }
-
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-    margin-bottom: 12px;
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
-
-  .c-pending { background: #e2e8f0; color: #1e293b; }
-  .c-progress { background: #fef3c7; color: #92400e; }
-  .c-lab { background: #dbeafe; color: #1e40af; }
-  .c-complete { background: #d1fae5; color: #065f46; }
-
-  .seq-block { margin-bottom: 14px; }
-  .seq-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #1e293b; }
-
-  .seq-track {
-    display: flex;
-    align-items: center;
-    overflow-x: auto;
-    padding: 6px 2px;
-    gap: 6px;
-  }
-
-  .seq-node {
-    min-width: 130px;
-    border: 2px solid var(--border);
-    border-radius: 10px;
-    padding: 8px;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-
-  .seq-arrow {
-    font-size: 16px;
-    font-weight: 700;
-    color: #475569;
-    flex-shrink: 0;
-  }
-
-  .quick-bar {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 10px;
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    padding: 12px;
-    border-radius: 10px;
-    margin-bottom: 14px;
-  }
-
-  .quick-bar label {
-    display: block;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-
-  .quick-bar select, .quick-bar input, .quick-bar button {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 7px;
-    border: 1px solid var(--border);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .manage-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    padding: 10px 12px;
-    border-radius: 10px;
-    margin-bottom: 12px;
-  }
-
-  .table-wrap { overflow-x: auto; display: none; }
-
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: center; white-space: nowrap; }
-  th { background: #f1f5f9; font-weight: 700; }
-  .step-cell { font-weight: 700; user-select: none; }
-  .step-date-tag { display: block; font-size: 10.5px; opacity: 0.85; margin-top: 2px; font-weight: 600; }
-  .editable { cursor: pointer; }
-
-  .cards-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
-
-  .item-card {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    background: #fff;
-  }
-
-  .card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-  }
-
-  .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-
-  .card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-
-  .mini-btn {
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    color: var(--ink);
-    border-radius: 6px;
-    padding: 5px 9px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .mini-save { background: var(--green); color: #fff; border-color: var(--green); }
-  .mini-del { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
-
-  .steps-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
-
-  @media (min-width: 540px) {
-    .steps-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-
-  .step-pill {
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 6px 8px;
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .daily-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    margin-bottom: 14px;
-  }
-
-  .daily-meta input[type="date"] {
-    padding: 7px 10px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    font-weight: 700;
-  }
-
-  .daily-text-box {
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px;
-    white-space: pre-line;
-    font-size: 14px;
-    line-height: 1.8;
-    margin-bottom: 14px;
-  }
-
-  .daily-editor {
-    width: 100%;
-    min-height: 190px;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.7;
-    margin-bottom: 10px;
-  }
-
-  .overall-banner {
-    background: linear-gradient(135deg, #0f172a, #1e293b);
-    color: #fff;
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 16px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .ops-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: 12px;
-    margin-top: 12px;
-  }
-
-  .ops-card {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    background: #f8fafc;
-  }
-
-  .ops-form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 8px;
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    padding: 12px;
-    border-radius: 10px;
-    margin-bottom: 14px;
-  }
-
-  .ops-form input, .ops-form select {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .sub-item-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 6px 9px;
-    margin-bottom: 6px;
-    font-size: 13px;
-  }
-
-  .full-site-print-sheet { display: none; }
-
-  .chart-row { margin-bottom: 12px; }
-
-  .chart-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    font-weight: 700;
-    margin-bottom: 4px;
-  }
-
-  .chart-track {
-    width: 100%;
-    height: 14px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-
-  .chart-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--sacc-orange), var(--sacc-green));
-  }
-
-  .hidden { display: none !important; }
-
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.65);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 999;
-  }
-
-  .modal-card {
-    background: #fff;
-    border-radius: 14px;
-    padding: 20px;
-    width: 100%;
-    max-width: 480px;
-    border: 1px solid var(--border);
-  }
-
-  .modal-card h3 { margin-top: 0; }
-  .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-  .field input {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 15px;
-    direction: ltr;
-  }
-
-  .export-textarea {
-    width: 100%;
-    height: 170px;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-family: monospace;
-    font-size: 11px;
-    direction: ltr;
-    margin-bottom: 10px;
-  }
-
-  .auth-err {
-    color: #dc2626;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 10px;
-  }
-
-  @media (min-width: 900px) {
-    .table-wrap { display: block; }
-    .cards-list { display: none; }
-  }
-
-  @media print {
-    .actions-row, .hub-grid, .sub-tabs, .quick-bar, .manage-bar, .mini-btn, .card-actions, .mode-badge, .daily-editor-wrap, .ops-form, #workspaceBox { display: none !important; }
-    body.print-whole-site .full-site-print-sheet { display: block !important; }
-    body:not(.print-whole-site) #workspaceBox { display: block !important; }
-    .table-wrap { display: block !important; }
-    .cards-list { display: none !important; }
-    .seq-track { flex-wrap: wrap; overflow: visible; }
-    body { background: #fff; padding: 0; }
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسجل الفواتير بالصوت والصور</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #fff; --primary: #1f4e79; --danger: #b42318;
+      --ok: #067647; --warn: #b54708; --border: #d0d5dd; --text: #101828; --muted: #475467;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    h1 { margin: 0 0 6px; font-size: 19px; color: var(--primary); }
+    h2 { margin: 0 0 8px; font-size: 15px; color: var(--primary); }
+    .sub { margin: 0; font-size: 13px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+    .ltr { direction: ltr; text-align: left; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    button, .file-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid transparent; border-radius: 6px; padding: 9px 13px;
+      font-size: 14px; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary, .file-btn.secondary { background: #fff; color: var(--text); border-color: var(--border); }
+    button.danger { background: var(--danger); }
+    button.ok { background: var(--ok); }
+    .panel { display: none; margin-top: 10px; }
+    .panel.active { display: block; }
+    .status-box {
+      margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 13px;
+      border: 1px solid var(--border); background: #f9fafb; white-space: pre-wrap; word-break: break-word;
+    }
+    .status-box.error { background: #fef3f2; border-color: #fecdca; color: var(--danger); }
+    .status-box.ok { background: #ecfdf3; border-color: #abefc6; color: var(--ok); }
+    .status-box.warn { background: #fffaeb; border-color: #fedf89; color: var(--warn); }
+    .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .thumbs img { width: 100px; height: 100px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 6px; text-align: center; }
+    th { background: #dbe5f1; color: #102a43; }
+    td input { width: 100%; border: none; background: transparent; text-align: center; font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e4e7ec; }
+  </style>
 </head>
 <body>
-
-<div class="header-card">
-  <div class="brand-area">
-    <svg width="60" height="70" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg" aria-label="SACC Logo">
-      <g transform="translate(60,52)">
-        <path d="M-36,-22 A42,42 0 0,1 32,-27 A48,48 0 0,0 -24,-10 Z" fill="#e67e22"/>
-        <path d="M-24,-10 A48,48 0 0,1 32,-27 L24,-14 A34,34 0 0,0 -16,-2 Z" fill="#f39c12"/>
-        <path d="M24,-14 A34,34 0 0,1 38,18 A42,42 0 0,0 32,-27 Z" fill="#82c09a"/>
-        <path d="M38,18 A42,42 0 0,1 -18,38 A48,48 0 0,0 26,12 Z" fill="#f4c44e"/>
-        <path d="M-18,38 A48,48 0 0,1 -38,-14 A34,34 0 0,0 -10,24 Z" fill="#68a691"/>
-        <path d="M-38,-14 A34,34 0 0,1 -36,-22 L-24,-10 A28,28 0 0,0 -24,12 Z" fill="#5c9ead"/>
-      </g>
-      <text x="60" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="28" letter-spacing="4" fill="#57534e">SACC</text>
-    </svg>
-    <div class="brand-title">
-      <h1>مشروع: هيف - المطار</h1>
-      <p>شركة الأنظمة المتميزة ساك المحدودة (SACC)</p>
-      <span id="modeBadge" class="mode-badge mode-view">وضع المشاهدة فقط</span>
+  <div class="container">
+    <div class="card">
+      <h1>مسجل الفواتير بالصوت والصور</h1>
+      <p class="sub">الأرقام الغربية فقط (0123456789) • نسخ TSV / تنزيل CSV / إرسال إلى <span class="ltr">sanofi43@gmail.com</span></p>
     </div>
-  </div>
 
-  <div class="actions-row">
-    <button id="loginOpenBtn" class="btn btn-orange" onclick="openLogin()">دخول التعديل</button>
-    <button id="logoutBtn" class="btn btn-red hidden" onclick="logout()">خروج</button>
-    <button id="exportHtmlBtn" class="btn btn-green hidden" onclick="openExportModal()">تصدير ملف TXT / HTML</button>
-    <button id="wipeAllBtn" class="btn btn-red hidden" onclick="wipeAllData()">تصفير كل الداتا</button>
-    <button class="btn btn-blue" onclick="printWholeSite()">طباعة حالة الموقع ككل</button>
-    <button class="btn btn-slate" onclick="window.print()">طباعة القسم الحالي</button>
+    <div class="card">
+      <h2>1. الإعدادات</h2>
+      <div class="grid">
+        <div><label for="apiKey">مفتاح Gemini API</label><input id="apiKey" type="password" class="ltr" placeholder="AIza..." /></div>
+        <div><label for="modelName">Model ID</label><input id="modelName" type="text" class="ltr" value="gemini-3.5-flash-lite" /></div>
+        <div><label for="startNum">رقم البداية (#)</label><input id="startNum" type="number" class="ltr" value="1" min="0" /></div>
+        <div><label for="recipientEmail">البريد</label><input id="recipientEmail" type="text" class="ltr" value="sanofi43@gmail.com" /></div>
+      </div>
+      <div id="envNotice" class="status-box warn" style="display:none;"></div>
+    </div>
 
-    <div class="dots-wrap">
-      <button class="dots-btn" title="العمال والمعدات وتوزيع الفرق" onclick="toggleDotsMenu(event)">⋮</button>
-      <div id="dotsMenu" class="dots-menu hidden">
-        <button onclick="openOpsView('workers')">👷 العمال والفورمان</button>
-        <button onclick="openOpsView('equipment')">🚜 المعدات</button>
-        <button onclick="openOpsView('teams')">📋 توزيع الفرق</button>
+    <div class="card">
+      <h2>2. الإدخال</h2>
+      <div class="row">
+        <button id="tabAudio" type="button">تسجيل صوتي</button>
+        <button id="tabImages" class="secondary" type="button">صور الفواتير</button>
+        <button id="btnAddManual" class="secondary" type="button">صف يدوي</button>
+      </div>
+
+      <div id="panelAudio" class="panel active">
+        <div class="row">
+          <button id="btnStart" type="button">بدء التسجيل</button>
+          <button id="btnStop" class="danger" type="button" disabled>إيقاف وتحليل</button>
+          <span id="recInfo" class="badge ltr">Idle</span>
+        </div>
+        <audio id="audioPreview" controls style="width:100%; margin-top:10px; display:none;"></audio>
+      </div>
+
+      <div id="panelImages" class="panel">
+        <div class="row">
+          <label class="file-btn" for="cameraInput">كاميرا</label>
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+          <label class="file-btn secondary" for="galleryInput">اختيار صور</label>
+          <input id="galleryInput" type="file" accept="image/*" multiple style="display:none;" />
+          <button id="btnAnalyzeImages" class="ok" type="button" disabled>تحليل الصور</button>
+          <button id="btnClearImages" class="secondary" type="button">تفريغ</button>
+          <span id="imgInfo" class="badge ltr">0 images</span>
+        </div>
+        <div id="thumbsBox" class="thumbs"></div>
+      </div>
+
+      <div id="statusBox" class="status-box">جاهز.</div>
+    </div>
+
+    <div class="card">
+      <h2>3. الجدول</h2>
+      <div class="row">
+        <button id="btnCopyTsv" class="ok" type="button">نسخ للـ Excel (TSV)</button>
+        <button id="btnDownloadCsv" class="secondary" type="button">تنزيل CSV</button>
+        <button id="btnDownloadTemplate" class="secondary" type="button">قالب CSV فارغ</button>
+        <button id="btnSendEmail" class="secondary" type="button">إرسال إلى sanofi43@gmail.com</button>
+        <button id="btnClear" class="danger" type="button" style="margin-right:auto;">مسح الجدول</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>تاريخ الفاتورة</th><th>رقم الفاتورة</th><th>البيان</th><th>مركز التكلفة</th><th>القيمة</th><th>حذف</th>
+            </tr>
+          </thead>
+          <tbody id="invoiceBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
-</div>
 
-<div class="hub-grid" id="hubGrid"></div>
-<div class="box" id="workspaceBox"></div>
-<div class="box full-site-print-sheet" id="wholeSiteSheet"></div>
+  <script>
+    const HEADERS = ["#", "تاريخ الفاتورة", "رقم الفاتورة", "البيان", "مركز التكلفة", "القيمة"];
+    let rows = [], selectedImages = [], mediaRecorder = null, recordedChunks = [], activeStream = null, chosenMimeType = "";
 
-<div id="toastBanner" class="toast-banner hidden"></div>
+    const apiKeyEl = document.getElementById("apiKey");
+    const modelNameEl = document.getElementById("modelName");
+    const startNumEl = document.getElementById("startNum");
+    const recipientEmailEl = document.getElementById("recipientEmail");
+    const envNoticeEl = document.getElementById("envNotice");
+    const statusBox = document.getElementById("statusBox");
+    const invoiceBody = document.getElementById("invoiceBody");
 
-<div id="loginModal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <h3>تسجيل دخول المشرف</h3>
-    <div class="field">
-      <label>اسم المستخدم</label>
-      <input type="text" id="userInput" autocomplete="username">
-    </div>
-    <div class="field">
-      <label>كلمة المرور</label>
-      <input type="password" id="passInput" autocomplete="current-password">
-    </div>
-    <div id="authErr" class="auth-err hidden"></div>
-    <div class="actions-row">
-      <button class="btn btn-blue" onclick="submitLogin()">دخول</button>
-      <button class="btn btn-slate" onclick="closeLogin()">إلغاء</button>
-    </div>
-  </div>
-</div>
+    const toWestern = v => String(v ?? "").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+    const setStatus = (msg, type = "") => { statusBox.textContent = toWestern(msg); statusBox.className = "status-box" + (type ? " " + type : ""); };
 
-<div id="exportModal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <h3>تصدير الكود المدمج بالداتا كملف نصي (TXT)</h3>
-    <p style="font-size:12.5px;color:#475569;margin-top:0;">تم تجهيز الكود كملف نصي <strong>.txt</strong> للحفاظ على كافة الرموز البرمجية عند النسخ أو الإرسال إلى <strong>sanofi43@gmail.com</strong>.</p>
-    <textarea id="exportHtmlText" class="export-textarea" readonly></textarea>
-    <div class="actions-row">
-      <button class="btn btn-blue" onclick="downloadExportedTXT()">تحميل كملف TXT</button>
-      <button class="btn btn-green" onclick="copyExportedHTML()">نسخ النص بالكامل</button>
-      <button class="btn btn-slate" onclick="closeExportModal()">إغلاق</button>
-    </div>
-  </div>
-</div>
-
-<script id="embeddedStateScript" type="application/json">null</script>
-<script>
-const STORAGE_KEY = "sacc_haif_airport_v16";
-const OWNER_USER = "SaccSanoufi";
-const OWNER_PASS = "12345";
-const DAILY_AUTHOR = "م. عبدالرحمن";
-
-function isAuthorizedEditor() {
-  return sessionStorage.getItem("sacc_auth_ok") === "1";
-}
-
-function getTodayISO() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-let selectedReportDate = getTodayISO();
-let activeCategory = "";
-let dailyUnlocked = false;
-let activeOpsTab = "workers";
-let activeSubTab = {
-  power_cat: "power_civil",
-  fiber_cat: "fiber_trench",
-  cdb_cat: "cdb"
-};
-
-const statusAr = {
-  pending: "لم يبدأ",
-  progress: "جاري العمل",
-  lab: "بانتظار التسليم للمختبر",
-  complete: "مكتمل"
-};
-
-const labApprovalSteps = new Set([
-  "بلاط الحماية",
-  "الردم - الطبقة الأولى",
-  "الردم - الطبقة الثانية",
-  "الردم - الطبقة الثالثة",
-  "أعمال أسفلت طبقة أولى",
-  "أعمال كشط",
-  "أعمال أسفلت طبقة ثانية"
-]);
-
-function getAllowedStatusesForStep(stepName) {
-  if (labApprovalSteps.has(stepName)) {
-    return ["pending", "progress", "lab", "complete"];
-  }
-  return ["pending", "progress", "complete"];
-}
-
-const ORDERED_JOINTS_SEQ = [
-  "16B", "16A", "17B", "17A", "18B", "18A",
-  "19B", "19A", "20B", "20A", "21B", "21A",
-  "22B", "22A", "23B", "23A", "24B", "24A",
-  "25B", "25A", "26B"
-];
-
-const defaultSteps = {
-  power_civil: [
-    "قص الترنش", "الحفر", "تسليم القاع", "دك القاع",
-    "رمل فرش 20 سم", "رمل تغطية 20 سم", "بلاط الحماية",
-    "الردم - الطبقة الأولى", "الردم - الطبقة الثانية", "الردم - الطبقة الثالثة",
-    "أعمال أسفلت طبقة أولى", "أعمال كشط", "أعمال أسفلت طبقة ثانية"
-  ],
-  power_elec: [
-    "أعمال سحب الكابلات"
-  ],
-  fiber_trench: [
-    "قص الترنش", "الحفر", "تسليم القاع", "دك القاع",
-    "رمل فرش", "سحب الكابلات", "سحب الفايبر", "طبقة الحماية الثانية / الرمل 20 سم",
-    "بلاط الحماية", "الردم - الطبقة الأولى", "الردم - الطبقة الثانية", "الردم - الطبقة الثالثة",
-    "أعمال أسفلت طبقة أولى", "أعمال كشط", "أعمال أسفلت طبقة ثانية"
-  ],
-  manholes: [
-    "القص", "الحفر", "تسليم القاع", "دك القاع",
-    "البلندينغ", "الحديد", "الصب الأساسي",
-    "الردم - الطبقة الأولى", "الردم - الطبقة الثانية", "الردم - الطبقة الثالثة",
-    "تركيب الغطاء", "أعمال أسفلت طبقة أولى", "أعمال كشط", "أعمال أسفلت طبقة ثانية"
-  ],
-  joints: [
-    "القص", "الحفر", "تسليم القاع", "دك القاع",
-    "البلندينغ", "البناء", "التجهيز للحام", "التأريض",
-    "الردم - الطبقة الأولى", "الردم - الطبقة الثانية", "الردم - الطبقة الثالثة",
-    "أعمال أسفلت طبقة أولى", "أعمال كشط", "أعمال أسفلت طبقة ثانية"
-  ],
-  linkboxes: [
-    "القص", "الحفر", "تسليم القاع", "دك القاع",
-    "البلندينغ", "التركيب والتثبيت", "الربط والتأريض",
-    "الردم - الطبقة الأولى", "الردم - الطبقة الثانية", "الردم - الطبقة الثالثة",
-    "أعمال أسفلت طبقة أولى", "أعمال كشط", "أعمال أسفلت طبقة ثانية"
-  ],
-  cdb: [
-    "القص", "الحفر", "تسليم القاع", "دك القاع",
-    "البلندينغ", "الحديد", "الصب الأساسي",
-    "الردم - الطبقة الأولى", "الردم - الطبقة الثانية", "الردم - الطبقة الثالثة",
-    "أعمال أسفلت طبقة أولى", "أعمال كشط", "أعمال أسفلت طبقة ثانية"
-  ]
-};
-
-const defaultItemsMap = {
-  power_civil: (() => {
-    const segments = [];
-    for (let i = 0; i < ORDERED_JOINTS_SEQ.length - 1; i++) {
-      segments.push(`من ${ORDERED_JOINTS_SEQ[i]} إلى ${ORDERED_JOINTS_SEQ[i + 1]}`);
-    }
-    return segments;
-  })(),
-  power_elec: [
-    "من 15B إلى 16B",
-    "من 16B إلى 17B", "من 17B إلى 18B", "من 18B إلى 19B", "من 19B إلى 20B", "من 20B إلى 21B",
-    "من 21B إلى 22B", "من 22B إلى 23B", "من 23B إلى 24B", "من 24B إلى 25B", "من 25B إلى 26B",
-    "من 16A إلى 17A", "من 17A إلى 18A", "من 18A إلى 19A", "من 19A إلى 20A",
-    "من 20A إلى 21A", "من 21A إلى 22A", "من 22A إلى 23A", "من 23A إلى 24A", "من 24A إلى 25A"
-  ],
-  joints: ORDERED_JOINTS_SEQ.map(j => `J-${j}`),
-  linkboxes: ORDERED_JOINTS_SEQ.map(j => `LB-${j}`),
-  fiber_trench: [
-    "من MH-27 إلى MH-28", "من MH-28 إلى MH-29", "من MH-29 إلى MH-30",
-    "من MH-30 إلى MH-31", "من MH-31 إلى MH-32", "من MH-32 إلى MH-33",
-    "من MH-33 إلى MH-34", "من MH-34 إلى MH-35", "من MH-35 إلى MH-36"
-  ],
-  manholes: ["MH-27", "MH-28", "MH-29", "MH-30", "MH-31", "MH-32", "MH-33", "MH-34", "MH-35", "MH-36"],
-  cdb: ["CDB-16", "CDB-17", "CDB-19", "CDB-21", "CDB-23"]
-};
-
-const sectionsMeta = {
-  power_civil: {
-    title: "ترنشات الباور (أعمال مدنية)",
-    note: "الترتيب التسلسلي الفعلي للمقاطع المدنية: من 16B → 16A → 17B ... حتى 25A → 26B.",
-    steps: defaultSteps.power_civil
-  },
-  power_elec: {
-    title: "سحب كابلات الباور (أعمال كهرباء)",
-    note: "ملاحظة نطاق العمل: تم البدء بالدائرة B من 15B إلى 16B وحتى 26B، والدائرة A من 16A إلى 25A (مقطع 25A إلى 26A خارج النطاق - Out of scope).",
-    steps: defaultSteps.power_elec
-  },
-  joints: { title: "الجوينتات", steps: defaultSteps.joints },
-  linkboxes: { title: "اللينك بوكسات", steps: defaultSteps.linkboxes },
-  fiber_trench: { title: "ترنش الفايبر (من → إلى)", steps: defaultSteps.fiber_trench },
-  manholes: { title: "المناهل / الهاندول", steps: defaultSteps.manholes },
-  cdb: { title: "قواعد CDB", steps: defaultSteps.cdb }
-};
-
-let db = {
-  items: {},
-  customDaily: {},
-  ops: {
-    crews: [],
-    equipment: [],
-    assignments: []
-  }
-};
-
-function makeDefaultDB() {
-  const items = {};
-  Object.keys(sectionsMeta).forEach(secKey => {
-    items[secKey] = {};
-    defaultItemsMap[secKey].forEach(name => {
-      items[secKey][name] = sectionsMeta[secKey].steps.map(() => ({ status: "pending", date: "" }));
-    });
-  });
-  return {
-    items,
-    customDaily: {},
-    ops: {
-      crews: [],
-      equipment: [],
-      assignments: []
-    }
-  };
-}
-
-function normalizeState(parsed) {
-  const fresh = makeDefaultDB();
-  if (!parsed || typeof parsed !== "object") return fresh;
-
-  if (parsed.items && typeof parsed.items === "object") {
-    Object.keys(sectionsMeta).forEach(secKey => {
-      const srcSec = parsed.items[secKey];
-      if (srcSec && typeof srcSec === "object" && Object.keys(srcSec).length > 0) {
-        fresh.items[secKey] = {};
-        const stepLen = sectionsMeta[secKey].steps.length;
-        Object.keys(srcSec).forEach(itemName => {
-          const arr = srcSec[itemName];
-          if (Array.isArray(arr)) {
-            fresh.items[secKey][itemName] = Array.from({ length: stepLen }, (_, idx) => {
-              const allowed = getAllowedStatusesForStep(sectionsMeta[secKey].steps[idx]);
-              const st = allowed.includes(arr[idx]?.status) ? arr[idx].status : "pending";
-              return {
-                status: st,
-                date: typeof arr[idx]?.date === "string" ? arr[idx].date : ""
-              };
-            });
-          }
-        });
+    function checkEnv() {
+      const msgs = [];
+      if (!window.isSecureContext || /^file:|^content:/i.test(location.protocol)) {
+        msgs.push(`الرابط الحالي (${location.protocol}) ليس سياقاً آمناً (HTTPS/localhost). الميكروفون وMediaRecorder قد يتعطلان تماماً حتى ترفع الصفحة على https:// مثل GitHub Pages.`);
       }
-    });
-  }
-
-  fresh.customDaily = (parsed.customDaily && typeof parsed.customDaily === "object") ? parsed.customDaily : {};
-  const rawCrews = Array.isArray(parsed?.ops?.crews) ? parsed.ops.crews : [];
-  fresh.ops = {
-    crews: rawCrews.map(c => ({
-      id: c.id || Date.now() + Math.random(),
-      foreman: c.foreman || "",
-      specialty: c.specialty || "",
-      date: c.date || "",
-      workersList: Array.isArray(c.workersList)
-        ? c.workersList
-        : (typeof c.workers === "string" && c.workers.trim()
-            ? c.workers.split(/[،,]/).map((w, i) => ({ id: Date.now() + i, name: w.trim(), role: "" })).filter(x => x.name)
-            : [])
-    })),
-    equipment: Array.isArray(parsed?.ops?.equipment) ? parsed.ops.equipment : [],
-    assignments: Array.isArray(parsed?.ops?.assignments) ? parsed.ops.assignments : []
-  };
-  return fresh;
-}
-
-function showToast(msg, ok = true) {
-  const el = document.getElementById("toastBanner");
-  el.textContent = msg;
-  el.className = "toast-banner " + (ok ? "toast-ok" : "toast-fail");
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => {
-    el.classList.add("hidden");
-  }, 2600);
-}
-
-function loadDB() {
-  try {
-    const rawLocal = localStorage.getItem(STORAGE_KEY);
-    if (rawLocal) return normalizeState(JSON.parse(rawLocal));
-
-    const embeddedEl = document.getElementById("embeddedStateScript");
-    if (embeddedEl && embeddedEl.textContent && embeddedEl.textContent.trim() !== "null") {
-      return normalizeState(JSON.parse(embeddedEl.textContent));
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        msgs.push("المتصفح لا يوفر getUserMedia أو MediaRecorder في هذا الوضع.");
+      }
+      if (msgs.length) { envNoticeEl.style.display = "block"; envNoticeEl.textContent = msgs.join("\n"); }
     }
-    return makeDefaultDB();
-  } catch {
-    return makeDefaultDB();
-  }
-}
 
-function saveDB(dateUsed, customMsg) {
-  if (!isAuthorizedEditor()) {
-    showToast("فشل الحفظ: وضع المشاهدة فقط", false);
-    return false;
-  }
-  try {
-    const activeDate = dateUsed || selectedReportDate || getTodayISO();
-    selectedReportDate = activeDate;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-    showToast(customMsg || `تم التسجيل والحفظ بنجاح (${activeDate})`, true);
-    return true;
-  } catch (e) {
-    showToast("فشل الحفظ: تعذر التخزين في المتصفح", false);
-    return false;
-  }
-}
+    function switchTab(mode) {
+      const isAudio = mode === "audio";
+      document.getElementById("panelAudio").classList.toggle("active", isAudio);
+      document.getElementById("panelImages").classList.toggle("active", !isAudio);
+      document.getElementById("tabAudio").classList.toggle("secondary", !isAudio);
+      document.getElementById("tabImages").classList.toggle("secondary", isAudio);
+    }
+    document.getElementById("tabAudio").onclick = () => switchTab("audio");
+    document.getElementById("tabImages").onclick = () => switchTab("images");
 
-function wipeAllData() {
-  if (!isAuthorizedEditor()) return;
-  if (!confirm("هل أنت متأكد من تصفير كافة حالات المشروع؟ (سيتم تصفير الداتا فقط مع بقاء أسماء السكاشن والبنود)")) return;
-
-  Object.keys(sectionsMeta).forEach(secKey => {
-    Object.keys(db.items[secKey]).forEach(item => {
-      db.items[secKey][item] = sectionsMeta[secKey].steps.map(() => ({ status: "pending", date: "" }));
-    });
-  });
-  saveDB(getTodayISO(), "تم تصفير كافة البيانات مع الحفاظ على السجلات");
-  renderAll();
-}
-
-function openLogin() {
-  const errEl = document.getElementById("authErr");
-  errEl.classList.add("hidden");
-  errEl.textContent = "";
-  document.getElementById("userInput").value = "";
-  document.getElementById("passInput").value = "";
-  document.getElementById("loginModal").classList.remove("hidden");
-}
-
-function closeLogin() {
-  document.getElementById("loginModal").classList.add("hidden");
-}
-
-function submitLogin() {
-  const u = document.getElementById("userInput").value.trim().toLowerCase();
-  const p = document.getElementById("passInput").value.trim();
-  const errEl = document.getElementById("authErr");
-
-  if (u !== OWNER_USER.toLowerCase() || p !== OWNER_PASS) {
-    errEl.textContent = "بيانات الدخول غير صحيحة.";
-    errEl.classList.remove("hidden");
-    return;
-  }
-
-  sessionStorage.setItem("sacc_auth_ok", "1");
-  selectedReportDate = getTodayISO();
-  closeLogin();
-  updateAuthUI();
-  renderAll();
-  showToast(`مرحباً ${OWNER_USER} — تم تفعيل وضع التعديل`, true);
-}
-
-function logout() {
-  sessionStorage.removeItem("sacc_auth_ok");
-  updateAuthUI();
-  renderAll();
-}
-
-function updateAuthUI() {
-  const canEdit = isAuthorizedEditor();
-  const badge = document.getElementById("modeBadge");
-  const loginBtn = document.getElementById("loginOpenBtn");
-  const logoutBtn = document.getElementById("logoutBtn");
-  const exportBtn = document.getElementById("exportHtmlBtn");
-  const wipeBtn = document.getElementById("wipeAllBtn");
-
-  if (canEdit) {
-    badge.textContent = `وضع التعديل مفعّل (${OWNER_USER})`;
-    badge.className = "mode-badge mode-edit";
-    loginBtn.classList.add("hidden");
-    logoutBtn.classList.remove("hidden");
-    exportBtn.classList.remove("hidden");
-    wipeBtn.classList.remove("hidden");
-  } else {
-    badge.textContent = "وضع المشاهدة فقط";
-    badge.className = "mode-badge mode-view";
-    loginBtn.classList.remove("hidden");
-    logoutBtn.classList.add("hidden");
-    exportBtn.classList.add("hidden");
-    wipeBtn.classList.add("hidden");
-  }
-}
-
-function buildSeededHTMLString() {
-  const clone = document.documentElement.cloneNode(true);
-  const stateScript = clone.querySelector("#embeddedStateScript");
-  if (stateScript) {
-    stateScript.textContent = JSON.stringify(db);
-  }
-  return "<!DOCTYPE html>\n" + clone.outerHTML;
-}
-
-function openExportModal() {
-  if (!isAuthorizedEditor()) return;
-  document.getElementById("exportHtmlText").value = buildSeededHTMLString();
-  document.getElementById("exportModal").classList.remove("hidden");
-}
-
-function closeExportModal() {
-  document.getElementById("exportModal").classList.add("hidden");
-}
-
-function downloadExportedTXT() {
-  const textContent = buildSeededHTMLString();
-  const blob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `sacc_haif_airport_${selectedReportDate}.txt`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast("تم تحميل النسخة الاحتياطية كملف نصي .txt", true);
-}
-
-function copyExportedHTML() {
-  const ta = document.getElementById("exportHtmlText");
-  ta.select();
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(ta.value).then(() => {
-      showToast("تم نسخ النص بالكامل إلى الحافظة", true);
-    }).catch(() => {
-      document.execCommand("copy");
-      showToast("تم نسخ النص", true);
-    });
-  } else {
-    document.execCommand("copy");
-    showToast("تم نسخ النص", true);
-  }
-}
-
-function toggleDotsMenu(e) {
-  e.stopPropagation();
-  document.getElementById("dotsMenu").classList.toggle("hidden");
-}
-
-document.addEventListener("click", () => {
-  const menu = document.getElementById("dotsMenu");
-  if (menu) menu.classList.add("hidden");
-});
-
-function openOpsView(tab) {
-  activeCategory = "ops_cat";
-  activeOpsTab = tab;
-  document.getElementById("dotsMenu").classList.add("hidden");
-  renderAll();
-}
-
-function getSectionItemsList(secKey) {
-  return Object.keys(db.items[secKey] || {});
-}
-
-function calcPercent(secKeys) {
-  let total = 0;
-  let score = 0;
-  secKeys.forEach(secKey => {
-    getSectionItemsList(secKey).forEach(item => {
-      db.items[secKey][item].forEach(entry => {
-        total += 1;
-        if (entry.status === "complete") score += 1;
-        else if (entry.status === "lab") score += 0.75;
-        else if (entry.status === "progress") score += 0.5;
+    async function compressImage(file, maxDim = 1600, quality = 0.8) {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+      const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", quality));
+      const base64 = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onloadend = () => res(String(r.result || "").split(",")[1] || "");
+        r.onerror = () => rej(new Error("فشل قراءة الصورة المضغوطة"));
+        r.readAsDataURL(blob);
       });
-    });
-  });
-  return total ? Math.round((score / total) * 100) : 0;
-}
-
-function renderHub() {
-  const overallPct = calcPercent(Object.keys(sectionsMeta));
-  const powerPct = calcPercent(["power_civil", "power_elec", "joints", "linkboxes"]);
-  const fiberPct = calcPercent(["fiber_trench", "manholes"]);
-  const cdbPct = calcPercent(["cdb"]);
-
-  const cards = [
-    {
-      id: "daily",
-      title: "التقرير اليومي",
-      pct: overallPct,
-      desc: "خيار مستقل • لا تُعرض الداتا إلا بعد الدخول عليه"
-    },
-    {
-      id: "power_cat",
-      title: "كابلات الباور",
-      pct: powerPct,
-      desc: "مدني (16B→26B) • كهرباء (15B→16B..) • جوينتات • لينك بوكس"
-    },
-    {
-      id: "fiber_cat",
-      title: "كابلات الفايبر",
-      pct: fiberPct,
-      desc: "ترنش الفايبر • المناهل / الهاندول"
-    },
-    {
-      id: "cdb_cat",
-      title: "قواعد سي دي بي (CDB)",
-      pct: cdbPct,
-      desc: "قواعد CDB والسكاشن المضافة"
+      return { mimeType: "image/jpeg", base64, size: blob.size };
     }
-  ];
 
-  document.getElementById("hubGrid").innerHTML = cards.map(c => `
-    <div class="hub-card ${activeCategory === c.id ? "active" : ""}" onclick="selectCategory('${c.id}')">
-      <div class="hub-top">
-        <span class="hub-title">${c.title}</span>
-        <span class="hub-pct">${c.pct}%</span>
-      </div>
-      <div class="hub-desc">${c.desc}</div>
-      <div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%"></div></div>
-    </div>
-  `).join("");
-}
+    function applyRules(item) {
+      const invoice_date = toWestern(item.invoice_date || "").trim();
+      const invoice_number = toWestern(item.invoice_number || "").trim();
+      let description = toWestern(item.description || "").trim();
+      let cost_center = toWestern(item.cost_center || "").trim();
+      const amount = toWestern(item.amount || "").replace(/[^\d.]/g, "").trim();
+      const amountNum = parseFloat(amount);
+      const category = String(item.category || "").toLowerCase();
+      const time24 = toWestern(item.time_24h || "").trim();
 
-function selectCategory(catId) {
-  activeCategory = catId;
-  if (catId === "daily") dailyUnlocked = true;
-  renderAll();
-}
-
-function selectSubTab(catId, tabKey) {
-  activeSubTab[catId] = tabKey;
-  renderWorkspace();
-}
-
-function itemOverall(arr) {
-  if (!arr || !arr.length) return "pending";
-  if (arr.every(x => x.status === "complete")) return "complete";
-  if (arr.some(x => x.status === "lab")) return "lab";
-  if (arr.some(x => x.status === "progress" || x.status === "complete")) return "progress";
-  return "pending";
-}
-
-function getEffectiveDate(secKey) {
-  const inp = document.getElementById(`qDate_${secKey}`);
-  const val = inp && inp.value ? inp.value : (selectedReportDate || getTodayISO());
-  selectedReportDate = val;
-  return val;
-}
-
-function cycleStep(secKey, item, idx) {
-  if (!isAuthorizedEditor()) return;
-  const effDate = getEffectiveDate(secKey);
-  const stepName = sectionsMeta[secKey].steps[idx];
-  const allowed = getAllowedStatusesForStep(stepName);
-  const cell = db.items[secKey][item][idx];
-  const next = allowed[(allowed.indexOf(cell.status) + 1) % allowed.length];
-  cell.status = next;
-  cell.date = next === "pending" ? "" : effDate;
-  saveDB(effDate, `تم تسجيل "${stepName}" (${statusAr[next]}) للبند (${item}) بتاريخ ${effDate}`);
-  renderAll();
-}
-
-function setAllItem(secKey, item, st) {
-  if (!isAuthorizedEditor()) return;
-  if (st === "pending") {
-    if (!confirm(`هل أنت متأكد من تصفير داتا البند (${item}) فقط مع الإبقاء على البند في الجدول؟`)) return;
-  }
-  const effDate = getEffectiveDate(secKey);
-  db.items[secKey][item] = db.items[secKey][item].map(() => ({
-    status: st,
-    date: st === "pending" ? "" : effDate
-  }));
-  saveDB(effDate, st === "pending" ? `تم تصفير داتا البند (${item})` : `تم تحديث البند (${item}) بتاريخ ${effDate}`);
-  renderAll();
-}
-
-function moveItemOrder(secKey, itemName, direction) {
-  if (!isAuthorizedEditor()) return;
-  const keys = Object.keys(db.items[secKey]);
-  const idx = keys.indexOf(itemName);
-  const targetIdx = idx + direction;
-  if (idx < 0 || targetIdx < 0 || targetIdx >= keys.length) return;
-  const temp = keys[idx];
-  keys[idx] = keys[targetIdx];
-  keys[targetIdx] = temp;
-  const reordered = {};
-  keys.forEach(k => { reordered[k] = db.items[secKey][k]; });
-  db.items[secKey] = reordered;
-  saveDB(selectedReportDate, `تم تعديل ترتيب (${itemName})`);
-  renderAll();
-}
-
-function saveRecordNow(secKey, itemName) {
-  if (!isAuthorizedEditor()) return;
-  const effDate = getEffectiveDate(secKey);
-  const msg = itemName
-    ? `تم حفظ تسجيل البند (${itemName}) بتاريخ ${effDate}`
-    : `تم حفظ بيانات قسم (${sectionsMeta[secKey].title}) بتاريخ ${effDate}`;
-  saveDB(effDate, msg);
-  renderAll();
-}
-
-function addNewItemToSection(secKey) {
-  if (!isAuthorizedEditor()) return;
-  const inp = document.getElementById(`newItemName_${secKey}`);
-  const name = inp ? inp.value.trim() : "";
-  if (!name) {
-    showToast("اكتب اسم الجوينت أو المنهل أو السكشن أولاً", false);
-    return;
-  }
-  if (db.items[secKey][name]) {
-    showToast("هذا الاسم موجود مسبقاً في نفس القسم", false);
-    return;
-  }
-  db.items[secKey][name] = sectionsMeta[secKey].steps.map(() => ({ status: "pending", date: "" }));
-  saveDB(selectedReportDate, `تمت إضافة (${name}) إلى ${sectionsMeta[secKey].title}`);
-  renderAll();
-}
-
-function renameItemInSection(secKey, oldName) {
-  if (!isAuthorizedEditor()) return;
-  const newName = prompt(`تعديل اسم (${oldName}) إلى:`, oldName);
-  if (!newName) return;
-  const clean = newName.trim();
-  if (!clean || clean === oldName) return;
-  if (db.items[secKey][clean]) {
-    showToast("يوجد بند آخر بنفس الاسم الجديد", false);
-    return;
-  }
-  const rebuilt = {};
-  Object.keys(db.items[secKey]).forEach(k => {
-    if (k === oldName) rebuilt[clean] = db.items[secKey][oldName];
-    else rebuilt[k] = db.items[secKey][k];
-  });
-  db.items[secKey] = rebuilt;
-  saveDB(selectedReportDate, `تم تعديل الاسم من (${oldName}) إلى (${clean})`);
-  renderAll();
-}
-
-function deleteItemFromSection(secKey, itemName) {
-  if (!isAuthorizedEditor()) return;
-  if (!confirm(`تنبيه: هذا الخيار يحذف سطر (${itemName}) نهائياً من الجدول. إذا كنت تريد مسح الحالات فقط اختر "تصفير الداتا". هل تريد الحذف النهائي؟`)) return;
-  delete db.items[secKey][itemName];
-  saveDB(selectedReportDate, `تم حذف السطر (${itemName}) نهائياً`);
-  renderAll();
-}
-
-function clearSectionData(secKey) {
-  if (!isAuthorizedEditor()) return;
-  if (!confirm(`هل أنت متأكد من تصفير كافة حالات قسم (${sectionsMeta[secKey].title})؟ (سيتم تصفير الداتا فقط دون حذف أسماء السكاشن)`)) return;
-  Object.keys(db.items[secKey]).forEach(item => {
-    db.items[secKey][item] = sectionsMeta[secKey].steps.map(() => ({ status: "pending", date: "" }));
-  });
-  saveDB(selectedReportDate, `تم تصفير داتا (${sectionsMeta[secKey].title})`);
-  renderAll();
-}
-
-function buildQuickBar(secKey) {
-  if (!isAuthorizedEditor()) return "";
-  const meta = sectionsMeta[secKey];
-  const itemsList = getSectionItemsList(secKey);
-  const optsItems = itemsList.map((x, i) => `<option value="${i}">${x}</option>`).join("");
-  const optsSteps = meta.steps.map((s, i) => `<option value="${i}" ${i === meta.steps.length - 1 ? "selected" : ""}>حتى: ${s}</option>`).join("");
-
-  return `
-    <div class="manage-bar">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1;">
-        <input type="text" id="newItemName_${secKey}" placeholder="اسم جوينت / منهل / هاندول / سكشن جديد..." style="padding:8px 10px;border:1px solid var(--border);border-radius:7px;min-width:220px;font-weight:700;">
-        <button class="btn btn-orange" onclick="addNewItemToSection('${secKey}')">+ إضافة جديد</button>
-      </div>
-      <button class="btn btn-red" onclick="clearSectionData('${secKey}')">تصفير داتا القسم</button>
-    </div>
-
-    <div class="quick-bar">
-      <div>
-        <label>من</label>
-        <select id="qFrom_${secKey}">${optsItems}</select>
-      </div>
-      <div>
-        <label>إلى</label>
-        <select id="qTo_${secKey}">${itemsList.map((x, i) => `<option value="${i}" ${i === itemsList.length - 1 ? "selected" : ""}>${x}</option>`).join("")}</select>
-      </div>
-      <div>
-        <label>تطبيق حتى خطوة</label>
-        <select id="qStep_${secKey}">${optsSteps}</select>
-      </div>
-      <div>
-        <label>الحالة</label>
-        <select id="qStatus_${secKey}">
-          <option value="complete">مكتمل</option>
-          <option value="lab">بانتظار التسليم للمختبر</option>
-          <option value="progress">جاري العمل</option>
-          <option value="pending">لم يبدأ</option>
-        </select>
-      </div>
-      <div>
-        <label>تاريخ التسجيل</label>
-        <input type="date" id="qDate_${secKey}" value="${selectedReportDate}" onchange="selectedReportDate = this.value || getTodayISO(); this.value = selectedReportDate;">
-      </div>
-      <div>
-        <label>تنفيذ وحفظ</label>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-blue" onclick="applyQuick('${secKey}')">تطبيق</button>
-          <button class="btn btn-green" onclick="saveRecordNow('${secKey}')">حفظ</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function applyQuick(secKey) {
-  if (!isAuthorizedEditor()) return;
-  const effDate = getEffectiveDate(secKey);
-  const items = getSectionItemsList(secKey);
-  if (!items.length) return;
-  const i1 = Number(document.getElementById(`qFrom_${secKey}`).value);
-  const i2 = Number(document.getElementById(`qTo_${secKey}`).value);
-  const maxStep = Number(document.getElementById(`qStep_${secKey}`).value);
-  const st = document.getElementById(`qStatus_${secKey}`).value;
-
-  const start = Math.min(i1, i2);
-  const end = Math.max(i1, i2);
-
-  for (let i = start; i <= end; i++) {
-    const arr = db.items[secKey][items[i]];
-    for (let s = 0; s <= maxStep; s++) {
-      const allowed = getAllowedStatusesForStep(sectionsMeta[secKey].steps[s]);
-      const finalSt = allowed.includes(st) ? st : (st === "lab" ? "progress" : st);
-      arr[s].status = finalSt;
-      arr[s].date = finalSt === "pending" ? "" : effDate;
+      if (category === "fuel" || /بنزين|وقود|ديزل|fuel|petrol/i.test(description)) {
+        if (!Number.isNaN(amountNum) && amountNum > 50) { description = "وقود سيارة"; cost_center = "SC302"; }
+      } else if (category === "tools" || /عدة|عده|أداة|معدات|tool/i.test(description)) {
+        description = "عدة";
+      } else if (category === "food" || /طعام|مطعم|غداء|عشاء|وجبة|food|meal/i.test(description)) {
+        const m = time24.match(/^(\d{1,2}):(\d{2})/);
+        if (m) description = (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) > 1170 ? "عشاء" : "غداء";
+        else if (/عشاء|dinner/i.test(description)) description = "عشاء";
+        else description = "غداء";
+      }
+      return { invoice_date, invoice_number, description, cost_center, amount };
     }
-  }
-  saveDB(effDate, `تم التسجيل والحفظ للنطاق المحدد بتاريخ ${effDate}`);
-  renderAll();
-}
 
-function buildTrack(title, secKey) {
-  const items = getSectionItemsList(secKey);
-  const nodes = items.map((item, idx) => {
-    const arr = db.items[secKey][item];
-    const st = itemOverall(arr);
-    const pct = Math.round((arr.filter(x => x.status === "complete").length / arr.length) * 100);
-    const arrow = idx < items.length - 1 ? `<span class="seq-arrow">←</span>` : "";
-    return `
-      <div class="seq-node c-${st}">
-        <div>${item}</div>
-        <div>${statusAr[st]} (${pct}%)</div>
-      </div>
-      ${arrow}
-    `;
-  }).join("");
+    function renderTable() {
+      const start = parseInt(toWestern(startNumEl.value), 10) || 1;
+      invoiceBody.innerHTML = "";
+      rows.forEach((r, i) => {
+        const tr = document.createElement("tr");
+        const keys = ["invoice_date", "invoice_number", "description", "cost_center", "amount"];
+        const cells = [toWestern(start + i), ...keys.map(k => toWestern(r[k] || ""))];
+        cells.forEach((val, ci) => {
+          const td = document.createElement("td");
+          if (ci === 0) { td.textContent = val; td.className = "ltr"; }
+          else {
+            const inp = document.createElement("input");
+            inp.value = val;
+            if (ci !== 3) inp.className = "ltr";
+            inp.oninput = () => { rows[i][keys[ci - 1]] = toWestern(inp.value); };
+            td.appendChild(inp);
+          }
+          tr.appendChild(td);
+        });
+        const tdDel = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.textContent = "حذف"; btn.className = "secondary";
+        btn.onclick = () => { rows.splice(i, 1); renderTable(); };
+        tdDel.appendChild(btn); tr.appendChild(tdDel);
+        invoiceBody.appendChild(tr);
+      });
+    }
 
-  return `
-    <div class="seq-block">
-      <div class="seq-title">${title}</div>
-      <div class="seq-track">${nodes}</div>
-    </div>
-  `;
-}
+    async function callGemini(parts, label) {
+      const apiKey = apiKeyEl.value.trim();
+      const model = modelNameEl.value.trim();
+      if (!apiKey) return setStatus("أدخل مفتاح Gemini API أولاً.", "error");
+      if (!model) return setStatus("أدخل Model ID أولاً.", "error");
 
-function buildSectionHTML(secKey) {
-  const canEdit = isAuthorizedEditor();
-  const meta = sectionsMeta[secKey];
-  const itemsList = getSectionItemsList(secKey);
-  const noteHtml = meta.note ? `<div class="scope-note">ℹ️ ${meta.note}</div>` : "";
+      setStatus(`جارٍ الإرسال (${label}) إلى ${model}...`);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          contents: [{
+            parts: [{
+              text: "استخرج الفواتير من المدخلات بصيغة JSON صارمة بأرقام غربية فقط (0123456789). قواعد التصنيف: طعام حتى 19:30 = غداء، بعد 19:30 = عشاء؛ عدة/أدوات = عدة؛ بنزين أكبر من 50 = وقود سيارة و cost_center = SC302."
+            }, ...parts]
+          }],
+          generationConfig: {
+            response_mime_type: "application/json",
+            response_schema: {
+              type: "OBJECT",
+              properties: {
+                invoices: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      invoice_date: { type: "STRING" }, time_24h: { type: "STRING" },
+                      invoice_number: { type: "STRING" }, category: { type: "STRING" },
+                      description: { type: "STRING" }, cost_center: { type: "STRING" }, amount: { type: "STRING" }
+                    },
+                    required: ["invoice_date", "invoice_number", "description", "cost_center", "amount"]
+                  }
+                }
+              },
+              required: ["invoices"]
+            }
+          }
+        };
 
-  const ths = [
-    "البند / السكشن",
-    ...meta.steps,
-    "الإنجاز",
-    ...(canEdit ? ["إدارة وتصفير وحفظ"] : [])
-  ].map(h => `<th>${h}</th>`).join("");
-
-  const rows = itemsList.map(item => {
-    const arr = db.items[secKey][item];
-    const st = itemOverall(arr);
-    const pct = Math.round((arr.filter(x => x.status === "complete").length / arr.length) * 100);
-    const tds = arr.map((entry, idx) => {
-      const dateTag = entry.date ? `<span class="step-date-tag">${entry.date}</span>` : "";
-      return `<td class="step-cell c-${entry.status} ${canEdit ? "editable" : ""}" onclick="cycleStep('${secKey}', '${item.replace(/'/g, "\\'")}', ${idx})">${statusAr[entry.status]}${dateTag}</td>`;
-    }).join("");
-
-    const escaped = item.replace(/'/g, "\\'");
-    const actionTd = canEdit ? `
-      <td>
-        <button class="mini-btn" title="تقديم للأعلى" onclick="moveItemOrder('${secKey}', '${escaped}', -1)">▲</button>
-        <button class="mini-btn" title="تأخير للأسفل" onclick="moveItemOrder('${secKey}', '${escaped}', 1)">▼</button>
-        <button class="mini-btn" onclick="setAllItem('${secKey}', '${escaped}', 'complete')">إكمال الكل</button>
-        <button class="mini-btn" onclick="setAllItem('${secKey}', '${escaped}', 'pending')">تصفير الداتا</button>
-        <button class="mini-btn" onclick="renameItemInSection('${secKey}', '${escaped}')">تعديل الاسم</button>
-        <button class="mini-btn mini-del" onclick="deleteItemFromSection('${secKey}', '${escaped}')">حذف السطر</button>
-        <button class="mini-btn mini-save" onclick="saveRecordNow('${secKey}', '${escaped}')">حفظ</button>
-      </td>` : "";
-
-    return `
-      <tr>
-        <td><strong>${item}</strong></td>
-        ${tds}
-        <td class="c-${st}"><strong>${pct}%</strong></td>
-        ${actionTd}
-      </tr>
-    `;
-  }).join("");
-
-  const cards = itemsList.map(item => {
-    const arr = db.items[secKey][item];
-    const st = itemOverall(arr);
-    const pct = Math.round((arr.filter(x => x.status === "complete").length / arr.length) * 100);
-    const escaped = item.replace(/'/g, "\\'");
-
-    const pills = meta.steps.map((stepName, idx) => {
-      const val = arr[idx].status;
-      const dTxt = arr[idx].date ? ` • ${arr[idx].date}` : "";
-      return `
-        <div class="step-pill c-${val} ${canEdit ? "editable" : ""}" onclick="cycleStep('${secKey}', '${escaped}', ${idx})">
-          <span>${stepName}</span>
-          <span>${statusAr[val]}${dTxt}</span>
-        </div>
-      `;
-    }).join("");
-
-    const cardBtns = canEdit ? `
-      <div class="card-actions">
-        <button class="mini-btn" onclick="moveItemOrder('${secKey}', '${escaped}', -1)">▲</button>
-        <button class="mini-btn" onclick="moveItemOrder('${secKey}', '${escaped}', 1)">▼</button>
-        <button class="mini-btn" onclick="setAllItem('${secKey}', '${escaped}', 'complete')">إكمال الكل</button>
-        <button class="mini-btn" onclick="setAllItem('${secKey}', '${escaped}', 'pending')">تصفير الداتا</button>
-        <button class="mini-btn" onclick="renameItemInSection('${secKey}', '${escaped}')">تعديل الاسم</button>
-        <button class="mini-btn mini-del" onclick="deleteItemFromSection('${secKey}', '${escaped}')">حذف السطر</button>
-        <button class="mini-btn mini-save" onclick="saveRecordNow('${secKey}', '${escaped}')">حفظ</button>
-      </div>` : "";
-
-    return `
-      <div class="item-card">
-        <div class="card-head">
-          <strong>${item} (${pct}%)</strong>
-          <span class="badge c-${st}">${statusAr[st]}</span>
-        </div>
-        ${cardBtns}
-        <div class="steps-grid">${pills}</div>
-      </div>
-    `;
-  }).join("");
-
-  return `
-    ${noteHtml}
-    <div class="legend">
-      <span><i class="dot c-pending"></i> لم يبدأ</span>
-      <span><i class="dot c-progress"></i> جاري العمل</span>
-      <span><i class="dot c-lab"></i> بانتظار التسليم للمختبر</span>
-      <span><i class="dot c-complete"></i> مكتمل</span>
-    </div>
-    ${buildQuickBar(secKey)}
-    <div class="table-wrap">
-      <table>
-        <thead><tr>${ths}</tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>
-    <div class="cards-list">${cards}</div>
-  `;
-}
-
-function generateAutoDailyLines(dateStr) {
-  const lines = [];
-  Object.entries(sectionsMeta).forEach(([secKey, meta]) => {
-    getSectionItemsList(secKey).forEach(item => {
-      const arr = db.items[secKey][item];
-      arr.forEach((entry, idx) => {
-        if (entry.status !== "pending" && entry.date === dateStr) {
-          let verb = "تم";
-          if (entry.status === "progress") verb = "جاري العمل ع";
-          else if (entry.status === "lab") verb = "بانتظار التسليم للمختبر:";
-          lines.push(`- ${verb} ${meta.steps[idx]} (${item})`);
+        const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const raw = await resp.text();
+        let data = null; try { data = JSON.parse(raw); } catch (_) {}
+        if (!resp.ok) {
+          return setStatus(`HTTP ${resp.status} (${data?.error?.status || ""})\n${data?.error?.message || raw}`, "error");
         }
-      });
-    });
-  });
-  return lines.length ? lines.join("\n") : "- لا توجد بنود مسجلة في هذا التاريخ بعد";
-}
+        const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = JSON.parse(textOut || "{}");
+        const list = Array.isArray(parsed.invoices) ? parsed.invoices : [];
+        if (!list.length) return setStatus("تم الاستلام ولكن لم تُستخرج فواتير.", "warn");
+        list.forEach(item => rows.push(applyRules(item)));
+        renderTable();
+        setStatus(`تمت إضافة ${list.length} فاتورة (${label}).`, "ok");
+      } catch (err) {
+        setStatus(`فشل أثناء الاتصال/المعالجة:\n${err.name}: ${err.message}`, "error");
+      }
+    }
 
-function saveDailyText() {
-  if (!isAuthorizedEditor()) return;
-  const dateInp = document.getElementById("dailyDateInput");
-  const effDate = dateInp && dateInp.value ? dateInp.value : (selectedReportDate || getTodayISO());
-  const ta = document.getElementById("dailyTextEditor");
-  if (!ta) return;
-  db.customDaily[effDate] = ta.value;
-  saveDB(effDate, `تم حفظ التقرير اليومي بتاريخ ${effDate}`);
-  renderWorkspace();
-}
-
-function resetDailyTextToAuto() {
-  if (!isAuthorizedEditor()) return;
-  const dateInp = document.getElementById("dailyDateInput");
-  const effDate = dateInp && dateInp.value ? dateInp.value : (selectedReportDate || getTodayISO());
-  delete db.customDaily[effDate];
-  saveDB(effDate, `تمت إعادة توليد التقرير اليومي بتاريخ ${effDate}`);
-  renderWorkspace();
-}
-
-function buildDailyHTML() {
-  if (!dailyUnlocked) {
-    return `
-      <div style="text-align:center;padding:24px;">
-        <h3>التقرير اليومي مخفي حتى الدخول عليه</h3>
-        <p style="color:#475569;">اضغط على الزر بالأسفل لفتح وعرض نص التقرير اليومي للتاريخ المحدد.</p>
-        <button class="btn btn-blue" onclick="dailyUnlocked=true; renderWorkspace();">الدخول إلى التقرير اليومي</button>
-      </div>
-    `;
-  }
-
-  const canEdit = isAuthorizedEditor();
-  const overallPct = calcPercent(Object.keys(sectionsMeta));
-  const autoText = generateAutoDailyLines(selectedReportDate);
-  const currentText = Object.prototype.hasOwnProperty.call(db.customDaily, selectedReportDate)
-    ? db.customDaily[selectedReportDate]
-    : autoText;
-
-  const editorBlock = canEdit ? `
-    <div class="daily-editor-wrap" style="margin-top:16px;">
-      <h3>تعديل أو كتابة نص التقرير اليومي بحرية (${selectedReportDate})</h3>
-      <textarea id="dailyTextEditor" class="daily-editor">${currentText}</textarea>
-      <div class="actions-row">
-        <button class="btn btn-green" onclick="saveDailyText()">حفظ التقرير</button>
-        <button class="btn btn-slate" onclick="resetDailyTextToAuto()">إعادة توليد من أعمال اليوم</button>
-      </div>
-    </div>
-  ` : "";
-
-  return `
-    <div class="overall-banner">
-      <div>
-        <div style="font-size:13px;opacity:0.85;">نسبة الإنجاز الكلية لمشروع هيف - المطار</div>
-        <div style="font-size:26px;font-weight:800;">${overallPct}%</div>
-      </div>
-      <div style="font-size:14px;font-weight:700;">مُعد التقرير اليومي: ${DAILY_AUTHOR}</div>
-    </div>
-
-    <div class="daily-meta">
-      <div>
-        <label style="font-weight:700;margin-left:8px;">تاريخ التقرير اليومي:</label>
-        <input type="date" id="dailyDateInput" value="${selectedReportDate}" onchange="selectedReportDate = this.value || getTodayISO(); renderAll();">
-      </div>
-      <button class="mini-btn" onclick="dailyUnlocked=false; renderWorkspace();">إخفاء الداتا</button>
-    </div>
-
-    <h3>نص التقرير اليومي (${selectedReportDate}) — إعداد ${DAILY_AUTHOR}</h3>
-    <div class="daily-text-box">${currentText}</div>
-    ${editorBlock}
-  `;
-}
-
-/* قسم العمال والفورمان */
-function addCrew() {
-  if (!isAuthorizedEditor()) return;
-  const foreman = document.getElementById("crewForeman").value.trim();
-  const specialty = document.getElementById("crewSpec").value.trim();
-  if (!foreman) {
-    showToast("أدخل اسم الفورمان أولاً", false);
-    return;
-  }
-  db.ops.crews.push({
-    id: Date.now(),
-    foreman,
-    specialty,
-    workersList: [],
-    date: selectedReportDate
-  });
-  saveDB(selectedReportDate, `تمت إضافة الفورمان (${foreman})`);
-  renderWorkspace();
-}
-
-function addWorkerToCrew(crewId) {
-  if (!isAuthorizedEditor()) return;
-  const crew = db.ops.crews.find(x => x.id === crewId);
-  if (!crew) return;
-  const nameInp = document.getElementById(`workerName_${crewId}`);
-  const roleInp = document.getElementById(`workerRole_${crewId}`);
-  const wName = nameInp ? nameInp.value.trim() : "";
-  const wRole = roleInp ? roleInp.value.trim() : "";
-  if (!wName) {
-    showToast("أدخل اسم العامل أولاً", false);
-    return;
-  }
-  crew.workersList.push({ id: Date.now(), name: wName, role: wRole });
-  saveDB(selectedReportDate, `تمت إضافة العامل (${wName}) لطاقم ${crew.foreman}`);
-  renderWorkspace();
-}
-
-function editSingleWorker(crewId, workerId) {
-  if (!isAuthorizedEditor()) return;
-  const crew = db.ops.crews.find(x => x.id === crewId);
-  if (!crew) return;
-  const w = crew.workersList.find(x => x.id === workerId);
-  if (!w) return;
-  const newName = prompt("اسم العامل:", w.name);
-  if (newName === null) return;
-  const newRole = prompt("المهنة / الدور:", w.role || "");
-  if (newRole === null) return;
-  w.name = newName.trim() || w.name;
-  w.role = newRole.trim();
-  saveDB(selectedReportDate, `تم تعديل بيانات العامل (${w.name})`);
-  renderWorkspace();
-}
-
-function deleteSingleWorker(crewId, workerId) {
-  if (!isAuthorizedEditor()) return;
-  const crew = db.ops.crews.find(x => x.id === crewId);
-  if (!crew) return;
-  if (!confirm("هل أنت متأكد من حذف هذا العامل؟")) return;
-  crew.workersList = crew.workersList.filter(x => x.id !== workerId);
-  saveDB(selectedReportDate, "تم حذف العامل من القائمة");
-  renderWorkspace();
-}
-
-function editCrew(id) {
-  if (!isAuthorizedEditor()) return;
-  const item = db.ops.crews.find(x => x.id === id);
-  if (!item) return;
-  const f = prompt("اسم الفورمان:", item.foreman);
-  if (f === null) return;
-  const s = prompt("التخصص:", item.specialty);
-  if (s === null) return;
-  item.foreman = f.trim() || item.foreman;
-  item.specialty = s.trim();
-  saveDB(selectedReportDate, `تم تعديل بيانات الفورمان (${item.foreman})`);
-  renderWorkspace();
-}
-
-function deleteCrew(id) {
-  if (!isAuthorizedEditor()) return;
-  if (!confirm("هل أنت متأكد من حذف هذا الفورمان بالكامل؟")) return;
-  db.ops.crews = db.ops.crews.filter(x => x.id !== id);
-  saveDB(selectedReportDate, "تم حذف الفورمان");
-  renderWorkspace();
-}
-
-/* قسم المعدات */
-function addEquipment() {
-  if (!isAuthorizedEditor()) return;
-  const name = document.getElementById("eqName").value.trim();
-  const code = document.getElementById("eqCode").value.trim();
-  const status = document.getElementById("eqStatus").value;
-  if (!name) {
-    showToast("أدخل اسم / نوع المعدة أولاً", false);
-    return;
-  }
-  db.ops.equipment.push({
-    id: Date.now(),
-    name,
-    code,
-    status,
-    date: selectedReportDate
-  });
-  saveDB(selectedReportDate, `تمت إضافة المعدة (${name})`);
-  renderWorkspace();
-}
-
-function editEquipment(id) {
-  if (!isAuthorizedEditor()) return;
-  const eq = db.ops.equipment.find(x => x.id === id);
-  if (!eq) return;
-  const n = prompt("اسم المعدة:", eq.name);
-  if (n === null) return;
-  const c = prompt("رقم اللوحة / الكود / السائق:", eq.code || "");
-  if (c === null) return;
-  const st = prompt("الحالة (تعمل بالموقع / تحت الصيانة / متوقفة):", eq.status);
-  if (st === null) return;
-  eq.name = n.trim() || eq.name;
-  eq.code = c.trim();
-  eq.status = st.trim() || eq.status;
-  saveDB(selectedReportDate, `تم تعديل المعدة (${eq.name})`);
-  renderWorkspace();
-}
-
-function deleteEquipment(id) {
-  if (!isAuthorizedEditor()) return;
-  if (!confirm("هل أنت متأكد من حذف هذه المعدة؟")) return;
-  db.ops.equipment = db.ops.equipment.filter(x => x.id !== id);
-  saveDB(selectedReportDate, "تم حذف المعدة");
-  renderWorkspace();
-}
-
-/* توزيع الفرق */
-function addAssignment() {
-  if (!isAuthorizedEditor()) return;
-  const crewName = document.getElementById("asCrew").value.trim();
-  const location = document.getElementById("asLocation").value.trim();
-  const task = document.getElementById("asTask").value.trim();
-  if (!crewName || !location) {
-    showToast("أدخل اسم الفرقة / الفورمان وموقع العمل", false);
-    return;
-  }
-  db.ops.assignments.push({ id: Date.now(), crewName, location, task, date: selectedReportDate });
-  saveDB(selectedReportDate, `تم تسجيل توزيع الفرقة (${crewName}) على (${location})`);
-  renderWorkspace();
-}
-
-function editAssignment(id) {
-  if (!isAuthorizedEditor()) return;
-  const as = db.ops.assignments.find(x => x.id === id);
-  if (!as) return;
-  const c = prompt("الفرقة / الفورمان:", as.crewName);
-  if (c === null) return;
-  const l = prompt("الموقع / السكشن:", as.location);
-  if (l === null) return;
-  const t = prompt("المهمة اليومية:", as.task);
-  if (t === null) return;
-  as.crewName = c.trim() || as.crewName;
-  as.location = l.trim() || as.location;
-  as.task = t.trim();
-  saveDB(selectedReportDate, "تم تعديل توزيع الفرقة");
-  renderWorkspace();
-}
-
-function deleteAssignment(id) {
-  if (!isAuthorizedEditor()) return;
-  if (!confirm("هل أنت متأكد من حذف هذا التوزيع؟")) return;
-  db.ops.assignments = db.ops.assignments.filter(x => x.id !== id);
-  saveDB(selectedReportDate, "تم حذف توزيع الفرقة");
-  renderWorkspace();
-}
-
-function buildOpsHTML() {
-  const canEdit = isAuthorizedEditor();
-  const tabs = `
-    <div class="sub-tabs">
-      <button class="sub-btn ${activeOpsTab === "workers" ? "active" : ""}" onclick="openOpsView('workers')">👷 العمال والفورمان</button>
-      <button class="sub-btn ${activeOpsTab === "equipment" ? "active" : ""}" onclick="openOpsView('equipment')">🚜 المعدات</button>
-      <button class="sub-btn ${activeOpsTab === "teams" ? "active" : ""}" onclick="openOpsView('teams')">📋 توزيع الفرق</button>
-    </div>
-  `;
-
-  if (activeOpsTab === "workers") {
-    const form = canEdit ? `
-      <div class="ops-form">
-        <input type="text" id="crewForeman" placeholder="اسم الفورمان">
-        <input type="text" id="crewSpec" placeholder="التخصص (مدني / كهرباء / فايبر...)">
-        <button class="btn btn-green" onclick="addCrew()">+ إضافة فورمان جديد</button>
-      </div>
-    ` : "";
-
-    const list = db.ops.crews.length ? db.ops.crews.map(c => {
-      const workersRows = (c.workersList || []).length
-        ? c.workersList.map((w, idx) => `
-          <div class="sub-item-row">
-            <span><strong>${idx + 1}. ${w.name}</strong> ${w.role ? `(${w.role})` : ""}</span>
-            ${canEdit ? `
-              <span style="display:flex;gap:4px;">
-                <button class="mini-btn" onclick="editSingleWorker(${c.id}, ${w.id})">تعديل</button>
-                <button class="mini-btn mini-del" onclick="deleteSingleWorker(${c.id}, ${w.id})">حذف</button>
-              </span>
-            ` : ""}
-          </div>
-        `).join("")
-        : `<div style="font-size:12px;color:#64748b;margin-bottom:8px;">لا يوجد عمال مضافون تحت هذا الفورمان بعد.</div>`;
-
-      const addWorkerBox = canEdit ? `
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
-          <input type="text" id="workerName_${c.id}" placeholder="اسم العامل" style="flex:1;min-width:110px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;">
-          <input type="text" id="workerRole_${c.id}" placeholder="المهنة (اختياري)" style="flex:1;min-width:95px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;">
-          <button class="btn btn-blue" style="padding:6px 10px;font-size:12px;" onclick="addWorkerToCrew(${c.id})">+ أضف عامل</button>
-        </div>
-      ` : "";
-
-      return `
-        <div class="ops-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <strong>الفورمان: ${c.foreman} (${(c.workersList || []).length} عمال)</strong>
-            <span style="font-size:11px;color:#475569;">${c.date || ""}</span>
-          </div>
-          <div style="font-size:12.5px;color:#475569;margin-bottom:8px;"><strong>التخصص:</strong> ${c.specialty || "عام"}</div>
-          ${workersRows}
-          ${addWorkerBox}
-          ${canEdit ? `
-            <div style="display:flex;gap:6px;margin-top:10px;">
-              <button class="mini-btn" onclick="editCrew(${c.id})">تعديل الفورمان</button>
-              <button class="mini-btn mini-del" onclick="deleteCrew(${c.id})">حذف الفورمان</button>
-            </div>
-          ` : ""}
-        </div>
-      `;
-    }).join("") : `<p style="color:#475569;">لا يوجد فورمان مسجل بعد.</p>`;
-
-    return `<h2>إدارة العمال والفورمان</h2>${tabs}${form}<div class="ops-grid">${list}</div>`;
-  }
-
-  if (activeOpsTab === "equipment") {
-    const form = canEdit ? `
-      <div class="ops-form">
-        <input type="text" id="eqName" placeholder="اسم / نوع المعدة (بوكلين / رصاصة / كرين...)">
-        <input type="text" id="eqCode" placeholder="رقم المعدة / اللوحة / السائق">
-        <select id="eqStatus">
-          <option value="تعمل بالموقع">تعمل بالموقع</option>
-          <option value="تحت الصيانة">تحت الصيانة</option>
-          <option value="متوقفة">متوقفة</option>
-        </select>
-        <button class="btn btn-green" onclick="addEquipment()">+ أضف معدة</button>
-      </div>
-    ` : "";
-
-    const list = db.ops.equipment.length ? db.ops.equipment.map((eq, idx) => `
-      <div class="ops-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong>${idx + 1}. ${eq.name}</strong>
-          <span style="font-size:11px;color:#475569;">${eq.date || ""}</span>
-        </div>
-        <div style="font-size:13px;margin:5px 0;"><strong>البيان / الرقم:</strong> ${eq.code || "-"}</div>
-        <div style="font-size:13px;margin-bottom:8px;"><strong>الحالة:</strong> ${eq.status}</div>
-        ${canEdit ? `
-          <div style="display:flex;gap:6px;">
-            <button class="mini-btn" onclick="editEquipment(${eq.id})">تعديل</button>
-            <button class="mini-btn mini-del" onclick="deleteEquipment(${eq.id})">حذف</button>
-          </div>
-        ` : ""}
-      </div>
-    `).join("") : `<p style="color:#475569;">لا توجد معدات مسجلة بعد.</p>`;
-
-    return `<h2>إدارة المعدات (كل معدة ببند مستقل)</h2>${tabs}${form}<div class="ops-grid">${list}</div>`;
-  }
-
-  const crewOptions = db.ops.crews.map(c => `<option value="فرقة ${c.foreman}">${c.foreman} (${c.specialty || "عام"})</option>`).join("");
-  const form = canEdit ? `
-    <div class="ops-form">
-      <input type="text" id="asCrew" list="crewsDatalist" placeholder="اختر أو اكتب اسم الفرقة / الفورمان">
-      <datalist id="crewsDatalist">${crewOptions}</datalist>
-      <input type="text" id="asLocation" placeholder="الموقع / السكشن (مثال: من 16B إلى 16A أو MH-28)">
-      <input type="text" id="asTask" placeholder="المهمة الموكلة">
-      <button class="btn btn-green" onclick="addAssignment()">+ توزيع فرقة</button>
-    </div>
-  ` : "";
-
-  const list = db.ops.assignments.length ? db.ops.assignments.map(as => `
-    <div class="ops-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>${as.crewName}</strong>
-        <span style="font-size:11px;color:#475569;">${as.date || ""}</span>
-      </div>
-      <div style="font-size:13px;margin:6px 0;"><strong>الموقع:</strong> ${as.location}</div>
-      <div style="font-size:13px;margin-bottom:8px;"><strong>المهمة:</strong> ${as.task || "-"}</div>
-      ${canEdit ? `
-        <div style="display:flex;gap:6px;">
-          <button class="mini-btn" onclick="editAssignment(${as.id})">تعديل</button>
-          <button class="mini-btn mini-del" onclick="deleteAssignment(${as.id})">حذف</button>
-        </div>
-      ` : ""}
-    </div>
-  `).join("") : `<p style="color:#475569;">لا يوجد توزيع فرق مسجل بعد.</p>`;
-
-  return `<h2>توزيع الفرق على المواقع</h2>${tabs}${form}<div class="ops-grid">${list}</div>`;
-}
-
-function renderWholeSiteSheet() {
-  const overallPct = calcPercent(Object.keys(sectionsMeta));
-  const bars = Object.entries(sectionsMeta).map(([secKey, meta]) => {
-    const pct = calcPercent([secKey]);
-    return `
-      <div class="chart-row">
-        <div class="chart-label"><span>${meta.title}</span><span>${pct}%</span></div>
-        <div class="chart-track"><div class="chart-fill" style="width:${pct}%"></div></div>
-      </div>
-    `;
-  }).join("");
-
-  const dailyText = Object.prototype.hasOwnProperty.call(db.customDaily, selectedReportDate)
-    ? db.customDaily[selectedReportDate]
-    : generateAutoDailyLines(selectedReportDate);
-
-  document.getElementById("wholeSiteSheet").innerHTML = `
-    <div class="overall-banner">
-      <div>
-        <div style="font-size:13px;opacity:0.85;">حالة الموقع ككل — مشروع هيف - المطار (SACC)</div>
-        <div style="font-size:28px;font-weight:800;">${overallPct}%</div>
-      </div>
-      <div style="font-size:13px;font-weight:700;">التاريخ: ${selectedReportDate} • إعداد: ${DAILY_AUTHOR}</div>
-    </div>
-
-    <h3>مخطط نسب الإنجاز حسب الأقسام</h3>
-    ${bars}
-
-    <h3 style="margin-top:20px;">الرسوم التسلسلية لكامل الموقع</h3>
-    <div class="legend">
-      <span><i class="dot c-pending"></i> لم يبدأ</span>
-      <span><i class="dot c-progress"></i> جاري العمل</span>
-      <span><i class="dot c-lab"></i> بانتظار التسليم للمختبر</span>
-      <span><i class="dot c-complete"></i> مكتمل</span>
-    </div>
-    ${buildTrack("ترنشات الباور (أعمال مدنية: 16B → 26B)", "power_civil")}
-    ${buildTrack("سحب كابلات الباور (أعمال كهرباء: 15B→16B.. & 16A→25A)", "power_elec")}
-    ${buildTrack("الجوينتات (16B → 26B)", "joints")}
-    ${buildTrack("اللينك بوكسات (16B → 26B)", "linkboxes")}
-    ${buildTrack("ترنش الفايبر (من → إلى)", "fiber_trench")}
-    ${buildTrack("المناهل / الهاندول", "manholes")}
-    ${buildTrack("قواعد CDB المحددة", "cdb")}
-
-    <h3 style="margin-top:20px;">التقرير اليومي (${selectedReportDate})</h3>
-    <div class="daily-text-box">${dailyText}</div>
-  `;
-}
-
-function printWholeSite() {
-  renderWholeSiteSheet();
-  document.body.classList.add("print-whole-site");
-  window.print();
-  setTimeout(() => {
-    document.body.classList.remove("print-whole-site");
-  }, 500);
-}
-
-function renderWorkspace() {
-  const box = document.getElementById("workspaceBox");
-
-  if (!activeCategory) {
-    box.innerHTML = `
-      <div style="text-align:center;padding:20px;color:#475569;">
-        اختر من البطاقات بالأعلى: <strong>التقرير اليومي</strong> أو <strong>كابلات الباور</strong> أو <strong>كابلات الفايبر</strong> أو <strong>قواعد سي دي بي (CDB)</strong>، أو افتح قائمة <strong>⋮</strong> للعمال والمعدات وتوزيع الفرق.
-      </div>
-    `;
-    return;
-  }
-
-  if (activeCategory === "ops_cat") {
-    box.innerHTML = buildOpsHTML();
-    return;
-  }
-
-  if (activeCategory === "daily") {
-    box.innerHTML = buildDailyHTML();
-    return;
-  }
-
-  if (activeCategory === "power_cat") {
-    const sub = activeSubTab.power_cat;
-    const tabs = `
-      <div class="sub-tabs">
-        <button class="sub-btn ${sub === "power_civil" ? "active" : ""}" onclick="selectSubTab('power_cat','power_civil')">ترنشات الباور (مدني)</button>
-        <button class="sub-btn ${sub === "power_elec" ? "active" : ""}" onclick="selectSubTab('power_cat','power_elec')">سحب الكابلات (كهرباء)</button>
-        <button class="sub-btn ${sub === "joints" ? "active" : ""}" onclick="selectSubTab('power_cat','joints')">الجوينتات</button>
-        <button class="sub-btn ${sub === "linkboxes" ? "active" : ""}" onclick="selectSubTab('power_cat','linkboxes')">اللينك بوكسات</button>
-        <button class="sub-btn ${sub === "seq" ? "active" : ""}" onclick="selectSubTab('power_cat','seq')">الرسم التسلسلي للباور</button>
-      </div>
-    `;
-    const body = sub === "seq"
-      ? `<div class="legend"><span><i class="dot c-pending"></i> لم يبدأ</span><span><i class="dot c-progress"></i> جاري العمل</span><span><i class="dot c-lab"></i> بانتظار التسليم للمختبر</span><span><i class="dot c-complete"></i> مكتمل</span></div>` +
-        buildTrack("ترنشات الباور (أعمال مدنية: من 16B إلى 26B)", "power_civil") +
-        buildTrack("سحب كابلات الباور (أعمال كهرباء: 15B→16B.. & 16A→25A)", "power_elec") +
-        buildTrack("الجوينتات (16B → 26B)", "joints") +
-        buildTrack("اللينك بوكسات (16B → 26B)", "linkboxes")
-      : buildSectionHTML(sub);
-
-    box.innerHTML = `<h2>كابلات الباور (أعمال مدنية + أعمال كهرباء)</h2>${tabs}${body}`;
-    return;
-  }
-
-  if (activeCategory === "fiber_cat") {
-    const sub = activeSubTab.fiber_cat;
-    const tabs = `
-      <div class="sub-tabs">
-        <button class="sub-btn ${sub === "fiber_trench" ? "active" : ""}" onclick="selectSubTab('fiber_cat','fiber_trench')">ترنش الفايبر (من → إلى)</button>
-        <button class="sub-btn ${sub === "manholes" ? "active" : ""}" onclick="selectSubTab('fiber_cat','manholes')">المناهل / الهاندول</button>
-        <button class="sub-btn ${sub === "seq" ? "active" : ""}" onclick="selectSubTab('fiber_cat','seq')">الرسم التسلسلي للفايبر</button>
-      </div>
-    `;
-    const body = sub === "seq"
-      ? `<div class="legend"><span><i class="dot c-pending"></i> لم يبدأ</span><span><i class="dot c-progress"></i> جاري العمل</span><span><i class="dot c-lab"></i> بانتظار التسليم للمختبر</span><span><i class="dot c-complete"></i> مكتمل</span></div>` +
-        buildTrack("ترنش الفايبر (من → إلى)", "fiber_trench") +
-        buildTrack("المناهل / الهاندول", "manholes")
-      : buildSectionHTML(sub);
-
-    box.innerHTML = `<h2>كابلات الفايبر والمناهل</h2>${tabs}${body}`;
-    return;
-  }
-
-  if (activeCategory === "cdb_cat") {
-    const sub = activeSubTab.cdb_cat;
-    const tabs = `
-      <div class="sub-tabs">
-        <button class="sub-btn ${sub === "cdb" ? "active" : ""}" onclick="selectSubTab('cdb_cat','cdb')">جدول قواعد CDB</button>
-        <button class="sub-btn ${sub === "seq" ? "active" : ""}" onclick="selectSubTab('cdb_cat','seq')">الرسم التسلسلي لـ CDB</button>
-      </div>
-    `;
-    const body = sub === "seq"
-      ? `<div class="legend"><span><i class="dot c-pending"></i> لم يبدأ</span><span><i class="dot c-progress"></i> جاري العمل</span><span><i class="dot c-lab"></i> بانتظار التسليم للمختبر</span><span><i class="dot c-complete"></i> مكتمل</span></div>` +
-        buildTrack("قواعد CDB المحددة", "cdb")
-      : buildSectionHTML("cdb");
-
-    box.innerHTML = `<h2>قواعد سي دي بي (CDB)</h2>${tabs}${body}`;
-  }
-}
-
-function renderAll() {
-  renderHub();
-  renderWorkspace();
-  renderWholeSiteSheet();
-}
-
-db = loadDB();
-updateAuthUI();
-renderAll();
-</script>
-
-</body>
-</html>
+    // صوت
+    document.getElementById("btnStart").onclick = async () => {
+      try {
+        if (!window.isSecureContext) return setStatus("التسجيل الصوتي محظور لأن الصفحة ليست على HTTPS أو localhost.", "error");
+        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+        chosenMimeType = candidates.find(t => MediaRecorder.isTypeSupported?.(t)) || "";
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(activeStream, chosenMimeType ? { mimeType: chosenMimeType } : undefined);
+        mediaRecorder.ondataavailable = e => { if (e.data?.size) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const mime = mediaRecorder.mimeType || chosenMimeType || "audio/webm";
+          const blob = new Blob(recordedChunks, { type: mime });
+          activeStream?.getTracks().forEach(t => t.stop());
+          document.getElementById("recInfo").textContent = `${mime} | ${blob.size} B`;
+          const aud = document.getElementById("audioPreview");
+          aud.src = URL.createObjectURL(blob); aud.style.display = "block";
+          document.getElementById("btnStart").disabled = false;
+          document.getElementById("btnStop").disabled = true;
+          if (!blob.size) return setStatus("المقطع الصوتي فارغ (0 bytes).", "error");
+          const b64 = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onloadend = () => res(String(r.result ||
